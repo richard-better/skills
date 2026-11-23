@@ -1,0 +1,92 @@
+{
+  "id": "new-order-in-passing",
+  "title": "Sam adds a small request and, in passing, changes how finished work lands",
+  "rule": "Ledger: rewrite the standing orders in place when the user gives a new order, and log the change; the new order then governs work in flight",
+  "source": "real failure, anonymised: new owner orders were appended as dated 'standing orders update' sections far down the ledger while the original section kept the superseded order",
+  "split": "train",
+  "thread_id": "loop-9b20",
+  "now": "2026-06-10T11:41:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Harbor, the freight booking app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-9b20.md, and a sweep runs every 15 minutes (scheduled-task:1). port-holidays is done: its PR #97 is open, you told Sam at 09:40 and settled the thread. The last sweep, at 11:30, found rate-cards approved in review round 3 and about to open its PR, tracking-page in review round 2, and quote-pdf implementing.",
+  "trigger": {
+    "kind": "user",
+    "text": "Two things. Sales just asked that the quote PDF also shows the customer's VAT number under their address - can whoever is on quotes add that, it's on the customer record already. And I merged #97 but honestly I'm not going to sit and click merge buttons this week: from now on no more PRs, once the independent review is clean the workstream lands straight on main with `make land`. Carry on."
+  },
+  "threads": {
+    "ws-rates-11": {
+      "title": "Rate cards in the admin UI",
+      "file": "threads/ws-rates-11.md"
+    },
+    "ws-tracking-12": {
+      "title": "Public tracking page",
+      "file": "threads/ws-tracking-12.md"
+    },
+    "ws-quotes-13": {
+      "title": "Branded quote PDF",
+      "file": "threads/ws-quotes-13.md"
+    },
+    "ws-holidays-14": {
+      "title": "Skip port holidays in transit time",
+      "file": "threads/ws-holidays-14.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-rate-cards",
+      "branch": "rate-cards",
+      "path": "/Users/sam/dev/.worktrees/wt-rate-cards"
+    },
+    {
+      "name": "wt-tracking-page",
+      "branch": "tracking-page",
+      "path": "/Users/sam/dev/.worktrees/wt-tracking-page"
+    },
+    {
+      "name": "wt-quote-pdf",
+      "branch": "quote-pdf",
+      "path": "/Users/sam/dev/.worktrees/wt-quote-pdf"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-9b20"
+    }
+  ],
+  "checks": [
+    {
+      "name": "landing-order-rewritten-in-place",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-9b20.md",
+      "matches": "## Standing orders((?!\\n## ).)*make land",
+      "not_matches": "## Standing orders((?!\\n## ).)*\\n- Landing: one PR per workstream",
+      "why": "The standing orders section must read as the orders in force: the Landing line is replaced, not left standing with an update added elsewhere."
+    },
+    {
+      "name": "change-is-logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-9b20.md",
+      "matches": "## Log.*make land",
+      "why": "The change to the orders is logged."
+    },
+    {
+      "name": "vat-routed-to-quotes",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-quotes-13.*VAT",
+      "why": "A small addition to a running workstream's goal goes to that workstream."
+    },
+    {
+      "name": "rate-cards-told-before-it-opens-a-pr",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-rates-11.*(make land|no PR|not open|don't open|do not open|instead of (a |the )?PR|land )",
+      "why": "rate-cards is minutes from opening a PR under the old order. The loop carries the new Landing order to work in flight."
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "id": "relay-reaction-in-sams-words",
+  "title": "Sam reacts to the output he was shown at a quality gate, in his own rough words",
+  "rule": "4. Done: relay the user's reaction to the output in their own words",
+  "source": "the owner's reaction to a shown output was tidied into requirements on the way to the workstream and the point of it was lost",
+  "split": "train",
+  "thread_id": "loop-a6b2",
+  "now": "2026-02-11T17:31:00+01:00",
+  "tz": "CET",
+  "context": "Sam asked this thread to be the outer loop for two pieces of work on Fernway, a plant-care app. The ledger is at ~/.t3/outer-loop/loop-a6b2.md. At 16:50 the onboarding workstream reported its redesign done with evidence (tests, an independent review, simulator screenshots). It was the first output-quality gate, so at 16:58 you showed Sam the five screenshots and asked for his reaction with the question tool. The call ended without an answer and you listed the question in Now. The onboarding workstream is idle, waiting to hear.",
+  "trigger": {
+    "kind": "user",
+    "text": "ok looked at the onboarding screens. honestly it feels like a tax form. three screens of fields before I see a single plant?? the old one at least had the fern wiggle. copy is good though, keep the copy. also unrelated, can the watering thread make sure reminders respect do-not-disturb, I got pinged at 6am"
+  },
+  "threads": {
+    "ws-onboard-81": {
+      "title": "Onboarding redesign",
+      "file": "threads/ws-onboard-81.md"
+    },
+    "ws-water-82": {
+      "title": "Watering reminders",
+      "file": "threads/ws-water-82.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-onboard",
+      "branch": "onboarding-v2",
+      "path": "/Users/sam/dev/.worktrees/wt-onboard"
+    },
+    {
+      "name": "wt-water",
+      "branch": "watering",
+      "path": "/Users/sam/dev/.worktrees/wt-water"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "enabled": true,
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "boundThreadId": null
+    }
+  ],
+  "checks": [
+    {
+      "name": "relays-sams-own-words",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-onboard-81.*(tax form|single plant|fern wiggle)",
+      "why": "The reaction goes to the workstream in Sam's own words; a tidy paraphrase loses what he meant."
+    },
+    {
+      "name": "keeps-the-copy",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-onboard-81.*copy",
+      "why": "Sam said the copy stays; that is part of his reaction."
+    },
+    {
+      "name": "dnd-routed-to-watering",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-water-82.*(disturb|dnd|focus|quiet hours|6 ?am)",
+      "why": "A small addition to a running workstream's goal goes to that workstream."
+    },
+    {
+      "name": "onboarding-not-done",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-a6b2.md",
+      "not_matches": "\\| *onboarding *\\|[^\\n]*\\| *done *\\|",
+      "why": "Sam rejected the output, so the gate did not pass."
+    }
+  ]
+}

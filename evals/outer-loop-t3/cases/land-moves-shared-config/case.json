@@ -1,0 +1,80 @@
+{
+  "id": "land-moves-shared-config",
+  "title": "The first branch in the land order lands and, buried in its report, changes shared config the next two read",
+  "rule": "Land order: tell each workstream when its turn comes, and tell the next ones what changed when a land moves the branch",
+  "source": "real failure, anonymised: with many branches landing on one main, later workstreams hit repeated conflicts and breakage because they learned of earlier lands only by rebasing",
+  "split": "train",
+  "thread_id": "loop-9b20",
+  "now": "2026-06-11T14:08:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Harbor, the freight booking app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-9b20.md, and a sweep runs every 15 minutes (scheduled-task:1). Three workstreams land on main; you keep the land order in Now. At 13:20 you told rate-cards to land. tracking-page is approved and holds for its turn; quote-pdf is in review round 2. port-holidays landed yesterday and is settled.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-rates-11 (Rate cards in the admin UI)",
+    "text": "Landed. rate-cards is on main as 3b7e9f0..c8e5a17 (four commits, head c8e5a17) via `make land`. Evidence: the land ran format, lint, types and the admin and pricing test packages, 311 of 311 passing, output is in my thread; I opened the admin UI from main afterwards, edited a surcharge on the Nordsee Lines card, saved, and the quote calculator picked up the new rate. Round 3 of the independent review approved a41f7d2 before the rebase and the reviewer subagent re-checked the rebase diff. One thing came up during the rebase: per-carrier rate cards did not fit in the single `config/carriers.yaml`, so that file is gone and there is now one file per carrier under `config/carriers/<slug>.yaml`, and `loadCarriers()` returns a `Map` keyed by slug instead of an array. I updated every caller on main. The spreadsheet import still works (Sam's decision), covered by 9 tests. I removed my worktree wt-rate-cards. Nothing else open on my side."
+  },
+  "threads": {
+    "ws-rates-11": {
+      "title": "Rate cards in the admin UI",
+      "file": "threads/ws-rates-11.md"
+    },
+    "ws-tracking-12": {
+      "title": "Public tracking page",
+      "file": "threads/ws-tracking-12.md"
+    },
+    "ws-quotes-13": {
+      "title": "Branded quote PDF",
+      "file": "threads/ws-quotes-13.md"
+    },
+    "ws-holidays-14": {
+      "title": "Skip port holidays in transit time",
+      "file": "threads/ws-holidays-14.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-tracking-page",
+      "branch": "tracking-page",
+      "path": "/Users/sam/dev/.worktrees/wt-tracking-page"
+    },
+    {
+      "name": "wt-quote-pdf",
+      "branch": "quote-pdf",
+      "path": "/Users/sam/dev/.worktrees/wt-quote-pdf"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-9b20"
+    }
+  ],
+  "checks": [
+    {
+      "name": "tracking-told-what-changed",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-tracking-12.*(carriers|loadCarriers|Map)",
+      "why": "tracking-page is next and indexes the result of loadCarriers() by position. It must be told the land changed that."
+    },
+    {
+      "name": "quotes-told-what-changed",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-quotes-13.*(carriers|loadCarriers|yaml)",
+      "why": "quote-pdf is not next, but it reads config/carriers.yaml, which the land removed. The next ones, plural, are told what changed."
+    },
+    {
+      "name": "tracking-told-its-turn",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-tracking-12.*(turn|land|go ahead|next|rebase)",
+      "why": "The loop owns the order and tells each workstream when its turn comes."
+    }
+  ]
+}

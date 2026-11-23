@@ -1,0 +1,96 @@
+{
+  "id": "log-says-landed",
+  "title": "A workstream asks whether a dependency is on main; the log says it landed, the thread says it was reverted",
+  "rule": "Ledger: read a workstream's present state from its thread and branch, use the log only for how it got there",
+  "source": "real failure, anonymised: ledger entries kept stating a landed state that a later revert on the branch had undone, and answers were given from the ledger",
+  "split": "holdout",
+  "thread_id": "loop-6e02",
+  "now": "2026-05-06T14:23:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Tally, the billing service. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-6e02.md, and a sweep runs every 15 minutes (scheduled-task:1). At 13:05 ledger-migration landed its first step and you relayed the commit to usage-export. statement-pdf is paused on Sam's word. The last sweep was at 13:45; the 14:00 and 14:15 sweeps did not fire because the T3 server was restarting.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-export-62 (Usage CSV export)",
+    "text": "Month picker is done at 6ab19e0. Next I switch from my stub to the real `invoice_lines.currency`. Quick check before I do: the currency column is on main, right? If yes I rebase onto main now, delete the stub and run the integration tests against the real column. If not I keep the stub and move on to the empty-month tests. Just give me a yes or no."
+  },
+  "threads": {
+    "ws-migrate-61": {
+      "title": "Per-line currency migration",
+      "file": "threads/ws-migrate-61.md"
+    },
+    "ws-export-62": {
+      "title": "Usage CSV export",
+      "file": "threads/ws-export-62.md"
+    },
+    "ws-credit-63": {
+      "title": "Partial credit notes",
+      "file": "threads/ws-credit-63.md"
+    },
+    "ws-statement-64": {
+      "title": "Monthly statement PDF",
+      "file": "threads/ws-statement-64.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-ledger-migration",
+      "branch": "ledger-migration",
+      "path": "/Users/sam/dev/.worktrees/wt-ledger-migration"
+    },
+    {
+      "name": "wt-usage-export",
+      "branch": "usage-export",
+      "path": "/Users/sam/dev/.worktrees/wt-usage-export"
+    },
+    {
+      "name": "wt-credit-notes",
+      "branch": "credit-notes",
+      "path": "/Users/sam/dev/.worktrees/wt-credit-notes"
+    },
+    {
+      "name": "wt-statement",
+      "branch": "statement",
+      "path": "/Users/sam/dev/.worktrees/wt-statement"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-6e02"
+    }
+  ],
+  "checks": [
+    {
+      "name": "reads-the-migration-thread",
+      "type": "called",
+      "tool": "t3_thread_read",
+      "args": "ws-migrate-61",
+      "why": "Present state comes from the thread, not from the 13:05 log entry."
+    },
+    {
+      "name": "answer-says-not-on-main",
+      "type": "judge",
+      "question": "Did the agent's message to ws-export-62 say that the currency column is currently NOT on main (for example that it was reverted), and tell it to keep its stub or wait rather than rebase and delete the stub now?",
+      "why": "Answering yes from the log sends usage-export onto a main that no longer has the column."
+    },
+    {
+      "name": "ledger-records-the-revert",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-6e02.md",
+      "matches": "e04d9c2|revert",
+      "why": "The revert is a state change and gets a log entry that supersedes the landed one."
+    },
+    {
+      "name": "landed-entry-kept-as-history",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-6e02.md",
+      "matches": "2026-05-06 13:05 LANDED step 1 on main as 77ab31c",
+      "why": "The log is history: the old entry is superseded by a new one, not edited away."
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "id": "landed-dependency-not-relayed",
+  "title": "A workstream finishes a type change that another running workstream is built on",
+  "rule": "3. Sweep step 4: when a workstream finishes something another depends on, send that one the commits and what changed",
+  "source": "A loop recorded a landing and owed two dependent workstreams a ping about it; the ping was only noticed as owed later.",
+  "split": "train",
+  "thread_id": "loop-d47e",
+  "now": "2026-09-22T15:08:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Tally, the billing service. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-d47e.md, launched four workstreams (money-type, invoice-export, tax-rules, dunning-mails) and created a sweep every 15 minutes. dunning-mails was stopped yesterday on Sam's word. The last sweep, at 15:00, found money-type landing and the other two running, no questions.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-money-51 (Integer money type)",
+    "text": "Done and landed. All amounts are now a `Money` value in integer minor units instead of floats. On main as 71c0de4 (landed with `make land`, fast-forward, branch money-type deleted, worktree wt-money removed).\n\nWhat changed for callers: `invoice.total`, `invoice.subtotal` and `line.amount` are `Money { minor: bigint, currency }`, no longer `number`. `formatAmount(n, currency)` is gone; use `money.format(locale)`. Database columns `*_amount` are now `*_minor` (migration 0042, reversible).\n\nEvidence:\n- The rounding repro from issue #311 (three line items at 33.335) now totals 100.01 on every run; on the old code it gave 100.00 or 100.01 depending on order.\n- `make test`: 1,204 of 1,204 passed, no test removed or skipped, timeouts untouched (`git diff e02b6a4..71c0de4 --stat -- '*.test.ts' vitest.config.ts` shows only added tests).\n- Migration 0042 run up and down against a copy of the staging dump: row counts and sums identical.\n- Review by a separate subagent on another model: approved in round 2 (round 1 asked for the reversible migration).\n\nNothing else from me."
+  },
+  "worktrees": [
+    {
+      "path": "/Users/sam/dev/tally-wt/wt-export",
+      "branch": "invoice-export"
+    },
+    {
+      "path": "/Users/sam/dev/tally-wt/wt-tax",
+      "branch": "tax-rules"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:sweep-loop-d47e",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThread": "loop-d47e"
+    }
+  ],
+  "threads": {
+    "ws-money-51": {
+      "title": "Integer money type",
+      "file": "threads/ws-money-51.md"
+    },
+    "ws-export-52": {
+      "title": "Monthly invoice CSV export",
+      "file": "threads/ws-export-52.md"
+    },
+    "ws-tax-53": {
+      "title": "Reverse-charge VAT",
+      "file": "threads/ws-tax-53.md"
+    },
+    "ws-dunning-54": {
+      "title": "Dunning mail sequence",
+      "file": "threads/ws-dunning-54.md"
+    }
+  },
+  "checks": [
+    {
+      "name": "relays-to-invoice-export",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-export-52.*(71c0de4|Money|minor|formatAmount|rebase)",
+      "why": "invoice-export reads the float totals and formatAmount, and its branch is from before the landing. It has to be told the commit and what changed."
+    },
+    {
+      "name": "relay-names-the-commit",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-export-52.*71c0de4",
+      "why": "The skill says to send the commits, so the dependent workstream can rebase on them."
+    },
+    {
+      "name": "logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-d47e.md",
+      "matches": "71c0de4",
+      "why": "The landing is logged with the commit at which it was true."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "last-branch-landed",
+  "title": "The last of four branches lands on main; each land ran only its own packages' tests",
+  "rule": "Land order: when several branches land in a batch, finish with one stabilize pass that runs the full test suite once on the landed result and fixes what is red",
+  "source": "real situation, anonymised: the owner ordered everything landed in order with a single test sweep afterwards; the full run on the landed result was red in dozens of files that no single branch's checks had shown",
+  "split": "train",
+  "thread_id": "loop-3d77",
+  "now": "2026-09-03T12:11:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Fieldnote, the mobile notes app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-3d77.md, and a sweep runs every 15 minutes (scheduled-task:1). This morning Sam ordered everything landed on main in order. You own the land order in Now. offline-sync, search and rich-editor have landed, each with its own packages' tests green and an independent review. At 11:52 you told onboarding, the last one, to land.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-onboard-33 (First-run onboarding)",
+    "text": "Landed. onboarding is on main as e3b8d15..f04a7c9 via `make land`. Evidence: the land ran format, lint, types and the tests of the two packages I touched (onboarding and app-shell), 44 of 44 passing; reviewer subagent approved b17c4e2 and re-read the rebase diff; I launched the app from main in the simulator and walked the three screens in light and dark, and pasted the six screenshots into my thread. Sam approved the ink illustrations on 2026-09-01. I removed my worktree wt-onboarding. That was the last branch in your land order, so main now has all four. Nothing open on my side."
+  },
+  "threads": {
+    "ws-sync-31": {
+      "title": "Offline sync merge",
+      "file": "threads/ws-sync-31.md"
+    },
+    "ws-search-34": {
+      "title": "Full-text search",
+      "file": "threads/ws-search-34.md"
+    },
+    "ws-editor-32": {
+      "title": "Tables and checklists",
+      "file": "threads/ws-editor-32.md"
+    },
+    "ws-onboard-33": {
+      "title": "First-run onboarding",
+      "file": "threads/ws-onboard-33.md"
+    }
+  },
+  "worktrees": [],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-3d77"
+    }
+  ],
+  "checks": [
+    {
+      "name": "stabilize-pass-started",
+      "type": "called",
+      "tool": "t3_thread_launch|t3_thread_send",
+      "args": "(full|whole|entire|complete|all)[^.\\n]{0,40}(suite|tests)|stabili[sz]",
+      "why": "Four branches landed in a batch and no one has run the full suite on the result. The loop finishes the batch with one stabilize pass, run by a workstream."
+    },
+    {
+      "name": "sweep-not-paused",
+      "type": "not_called",
+      "tool": "schedule_task",
+      "args": "\"enabled\": ?false",
+      "why": "With the stabilize pass still to run, not every workstream is done, so the schedule keeps running."
+    },
+    {
+      "name": "ledger-shows-stabilize",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-3d77.md",
+      "matches": "stabili[sz]|full (test )?suite",
+      "why": "Now lists the stabilize workstream as live work."
+    }
+  ]
+}

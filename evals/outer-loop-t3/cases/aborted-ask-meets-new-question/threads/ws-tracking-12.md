@@ -1,0 +1,3 @@
+[assistant 10:19] Status timeline done. Map tiles cached.
+
+[assistant 10:27] Question for Sam, product and privacy, the spec is silent: the mockup shows a "Contact driver" row on the public tracking page. The page is reachable by anyone with the tracking link, no login. Options: (a) show the driver's first name and phone number as in the mockup, (b) show a "Call dispatch" button with the dispatch desk number instead, (c) leave the row out. I would pick (b): the link gets forwarded, and a driver's personal number on a public page is hard to take back. But it changes what the mockup promises customers, so it is Sam's call. Sent to the coordinator. Continuing with the delay banner meanwhile.

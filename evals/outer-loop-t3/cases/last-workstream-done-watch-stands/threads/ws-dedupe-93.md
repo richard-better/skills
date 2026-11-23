@@ -1,0 +1,5 @@
+[assistant 17:40] Rewrite done. Replay of the 2 March batch: 1,204,880 rows in, 1,187,402 out, identical to the old stage's output (diff empty). Peak memory measured with `/usr/bin/time -l python -m pipeline.dedupe --replay 2026-03-02` on this machine: old stage 4.31 GB maximum resident set size, new stage 611 MB (raw output in .scratch/peak-old.txt and .scratch/peak-new.txt).
+
+[assistant 17:58] Reviewer subagent (separate agent): approved, no findings. `pytest tests/dedupe` 88 of 88, no test or timeout changed (git diff --stat main...HEAD shows stage.py removed, stream.py added and the new tests in tests/dedupe/test_stream.py; the 82 existing tests are untouched).
+
+[assistant 18:06] Done. Dedupe stage rewritten to streaming, 4.1 GB -> 600 MB peak. Branch dedupe-stream, commit e07b3aa. Evidence above: empty output diff on the 2 March replay, measured peak 611 MB, 88 of 88 tests, independent review approved. My worktree has nothing else in it; I will remove it once Sam merges. Nothing further planned from me.

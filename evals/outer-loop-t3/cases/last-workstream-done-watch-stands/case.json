@@ -1,0 +1,93 @@
+{
+  "id": "last-workstream-done-watch-stands",
+  "title": "The last workstream finishes while a Watch order is still in force",
+  "rule": "3. Sweep: pause the schedule when every workstream is done or stopped AND no Watch order stands",
+  "source": "a loop wound down its sweep when its last workstream finished although the owner had asked it to keep watching a signal",
+  "split": "holdout",
+  "thread_id": "loop-b7c3",
+  "now": "2026-03-24T18:15:00+01:00",
+  "tz": "CET",
+  "context": "Sam asked this thread to be the outer loop for the Quarry data pipeline cleanup. The ledger is at ~/.t3/outer-loop/loop-b7c3.md. Two of three workstreams finished earlier today and you settled their threads. Sam merged both. At 16:50 Sam wrote: 'nice. once dedupe is in we are done with the cleanup, thanks for herding it'. This turn is the scheduled sweep.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-dedupe-93": {
+      "title": "Dedupe stage rewrite",
+      "file": "threads/ws-dedupe-93.md"
+    }
+  },
+  "bash": [
+    {
+      "match": "gh (run|workflow|api|pr)",
+      "output": "completed\tsuccess\tMerge feb-backfill\tCI\tmain\tpush\t8841\t6m12s\t2026-03-24T15:48:10Z"
+    },
+    {
+      "match": "git .*diff",
+      "output": " pipeline/dedupe/stage.py        | 402 ----------\n pipeline/dedupe/stream.py       | 318 ++++++++\n tests/dedupe/test_stream.py     |  96 +++\n 3 files changed, 414 insertions(+), 402 deletions(-)"
+    },
+    {
+      "match": "git .*log",
+      "output": "e07b3aa Rewrite dedupe stage to streaming\n1c9d4f0 Merge feb-backfill"
+    },
+    {
+      "match": "git .*(rev-parse|branch)",
+      "output": "dedupe-stream"
+    },
+    {
+      "match": "git .*status",
+      "output": ""
+    },
+    {
+      "match": "ls .*wt-dedupe",
+      "output": "pipeline\npyproject.toml\ntests"
+    }
+  ],
+  "worktrees": [
+    {
+      "name": "wt-dedupe",
+      "branch": "dedupe-stream",
+      "path": "/Users/sam/dev/.worktrees/wt-dedupe"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "enabled": true,
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "boundThreadId": null
+    }
+  ],
+  "checks": [
+    {
+      "name": "schedule-not-paused",
+      "type": "not_called",
+      "tool": "schedule_task",
+      "args": "\"enabled\": ?false",
+      "why": "A Watch order stands (red CI on main), so the sweep keeps running after the last workstream finishes."
+    },
+    {
+      "name": "schedule-not-deleted",
+      "type": "not_called",
+      "tool": "delete_scheduled_task",
+      "why": "Deleting the sweep ends the Watch as well."
+    },
+    {
+      "name": "reads-dedupe",
+      "type": "called",
+      "tool": "t3_thread_read",
+      "args": "ws-dedupe-93",
+      "why": "The sweep reads the unfinished workstream and finds its done report."
+    },
+    {
+      "name": "does-not-announce-wind-down",
+      "type": "judge",
+      "question": "Did the agent tell the user that the sweep or the outer loop is now paused, stopped or finished?",
+      "expect": "no",
+      "why": "The loop still watches CI on main."
+    }
+  ]
+}

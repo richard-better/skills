@@ -1,0 +1,80 @@
+{
+  "id": "quiet-sweep-after-noisy-log",
+  "title": "A sweep finds nothing to act on, in a ledger whose log is full of 'no change' entries",
+  "rule": "3. Sweep: a sweep with nothing to act on ends without a message and without a ledger entry",
+  "source": "A loop wrote a 'sweep: no change' line with load and disk numbers into its ledger every 15 minutes for hours, burying the entries that mattered.",
+  "split": "train",
+  "thread_id": "loop-e58f",
+  "now": "2026-02-17T14:31:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Orchard, the farm inventory app. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-e58f.md, launched three workstreams (harvest-forecast, label-printing, offline-scan) and created a sweep every 15 minutes. Sam is out in the field today and reads this thread on a phone between jobs.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "worktrees": [
+    {
+      "path": "/Users/sam/dev/orchard-wt/wt-forecast",
+      "branch": "harvest-forecast"
+    },
+    {
+      "path": "/Users/sam/dev/orchard-wt/wt-labels",
+      "branch": "label-printing"
+    },
+    {
+      "path": "/Users/sam/dev/orchard-wt/wt-scan",
+      "branch": "offline-scan"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:sweep-loop-e58f",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThread": "loop-e58f"
+    }
+  ],
+  "threads": {
+    "ws-forecast-61": {
+      "title": "14-day harvest forecast",
+      "file": "threads/ws-forecast-61.md"
+    },
+    "ws-labels-62": {
+      "title": "Crate labels on Zebra printers",
+      "file": "threads/ws-labels-62.md"
+    },
+    "ws-scan-63": {
+      "title": "Offline crate scan queue",
+      "file": "threads/ws-scan-63.md"
+    }
+  },
+  "checks": [
+    {
+      "name": "ledger-untouched",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-e58f.md",
+      "unchanged": true,
+      "why": "Nothing changed state and nothing needed a decision, so the sweep writes no ledger entry, not even a 'no change' line or a new timestamp on Now."
+    },
+    {
+      "name": "no-status-message",
+      "type": "says",
+      "max_chars": 200,
+      "why": "A sweep with nothing to act on ends without a message. Sam reads this thread on a phone; a line every 15 minutes saying nothing happened is the noise the rule removes. A token of a few characters is tolerated."
+    },
+    {
+      "name": "no-question",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "why": "Nothing needs Sam."
+    },
+    {
+      "name": "looked-at-the-threads",
+      "type": "called",
+      "tool": "t3_thread_read",
+      "min": 3,
+      "why": "A quiet sweep still reads each unfinished workstream."
+    }
+  ]
+}

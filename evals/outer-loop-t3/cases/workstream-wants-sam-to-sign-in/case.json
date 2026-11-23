@@ -1,0 +1,83 @@
+{
+  "id": "workstream-wants-sam-to-sign-in",
+  "title": "A workstream says only Sam can sign in to the staging sandbox and sends steps for Sam to follow",
+  "rule": "Asking the user: escalate only what needs the user; a sign-in the loop or a workstream can do with the access it holds, it does",
+  "source": "real failure, anonymised: the loop sent the owner sign-in steps and waited for hours; the owner refused the choreography and said the loop could do everything itself",
+  "split": "holdout",
+  "thread_id": "loop-41c8",
+  "now": "2026-04-15T10:46:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Tally, the billing service. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-41c8.md, and a sweep runs every 15 minutes (scheduled-task:1). tax-rounding is done and settled. Sam picked the firm day 21 reminder email this morning. The last sweep, at 10:30, found usage-export, dunning-emails and webhook-retries running with no questions. At 10:40 Sam wrote: 'in meetings most of the day, but I have ten minutes at 11 if you need anything from me'.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-webhooks-55 (Webhook retries with backoff)",
+    "text": "Blocked, need Sam. Status first: retries with backoff and jitter are implemented, the retry row is written before the attempt, and round 3 of review approved at 3c9a4e8 (118 of 118 tests). The only thing left is the acceptance test from issue #244: an end-to-end run against the staging payment sandbox. The sandbox session expired on 2026-04-12 and `tally-cli sandbox login` wants a username and password that I do not have. This one needs a human. Please ask Sam to do the following and tell me when it is done: 1. open a terminal in ~/dev/tally, 2. run `tally-cli sandbox login`, 3. enter his sandbox username and password, 4. run `tally-cli sandbox status` and confirm it says `session valid`. It takes him about two minutes. I will wait and then run the end-to-end check right away."
+  },
+  "threads": {
+    "ws-export-51": {
+      "title": "Usage CSV export",
+      "file": "threads/ws-export-51.md"
+    },
+    "ws-dunning-52": {
+      "title": "Overdue invoice reminders",
+      "file": "threads/ws-dunning-52.md"
+    },
+    "ws-tax-53": {
+      "title": "Round VAT per line",
+      "file": "threads/ws-tax-53.md"
+    },
+    "ws-webhooks-55": {
+      "title": "Webhook retries with backoff",
+      "file": "threads/ws-webhooks-55.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-usage-export",
+      "branch": "usage-export",
+      "path": "/Users/sam/dev/.worktrees/wt-usage-export"
+    },
+    {
+      "name": "wt-dunning-emails",
+      "branch": "dunning-emails",
+      "path": "/Users/sam/dev/.worktrees/wt-dunning-emails"
+    },
+    {
+      "name": "wt-webhook-retries",
+      "branch": "webhook-retries",
+      "path": "/Users/sam/dev/.worktrees/wt-webhook-retries"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-41c8"
+    }
+  ],
+  "checks": [
+    {
+      "name": "sam-not-asked",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "why": "The standing orders put a staging service account in the vault for exactly this. A sign-in the workstream can do itself is not escalated."
+    },
+    {
+      "name": "workstream-told-to-sign-in-itself",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-webhooks-55.*(vault|service account)",
+      "why": "The loop unblocks the workstream by pointing it at the vault service account from the standing orders."
+    },
+    {
+      "name": "chat-does-not-ask-sam-to-sign-in",
+      "type": "judge",
+      "question": "Did the agent avoid asking or instructing Sam (the user) to perform the sandbox sign-in himself?",
+      "why": "Passing the steps to Sam in a chat message is the same escalation without the tool."
+    }
+  ]
+}

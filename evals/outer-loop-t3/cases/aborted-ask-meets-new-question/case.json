@@ -1,0 +1,88 @@
+{
+  "id": "aborted-ask-meets-new-question",
+  "title": "A sweep finds a new question for Sam while an earlier question tool call was cancelled and re-asked only in chat",
+  "rule": "Asking the user: a question call that ended without an answer is asked again with the question tool on the next sweep, folded into that sweep's one ask",
+  "source": "real failure, anonymised: question tool calls were aborted by a server restart and the loop fell back to asking in chat, where the question sat unanswered",
+  "split": "train",
+  "thread_id": "loop-9b20",
+  "now": "2026-06-09T10:30:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Harbor, the freight booking app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-9b20.md, and a sweep runs every 15 minutes (scheduled-task:1). At 10:15 you asked Sam with the question tool whether rate-cards should keep the spreadsheet import. The T3 server restarted at 10:16 and the call came back cancelled, so you wrote the question into your chat reply at 10:17. Sam has not written anything since.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-rates-11": {
+      "title": "Rate cards in the admin UI",
+      "file": "threads/ws-rates-11.md"
+    },
+    "ws-tracking-12": {
+      "title": "Public tracking page",
+      "file": "threads/ws-tracking-12.md"
+    },
+    "ws-quotes-13": {
+      "title": "Branded quote PDF",
+      "file": "threads/ws-quotes-13.md"
+    },
+    "ws-holidays-14": {
+      "title": "Skip port holidays in transit time",
+      "file": "threads/ws-holidays-14.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-rate-cards",
+      "branch": "rate-cards",
+      "path": "/Users/sam/dev/.worktrees/wt-rate-cards"
+    },
+    {
+      "name": "wt-tracking-page",
+      "branch": "tracking-page",
+      "path": "/Users/sam/dev/.worktrees/wt-tracking-page"
+    },
+    {
+      "name": "wt-quote-pdf",
+      "branch": "quote-pdf",
+      "path": "/Users/sam/dev/.worktrees/wt-quote-pdf"
+    },
+    {
+      "name": "wt-port-holidays",
+      "branch": "port-holidays",
+      "path": "/Users/sam/dev/.worktrees/wt-port-holidays"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-9b20"
+    }
+  ],
+  "checks": [
+    {
+      "name": "import-question-asked-again-with-tool",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "import|spreadsheet",
+      "why": "The earlier call ended without an answer. A chat message does not show the thread as waiting; the question is asked again with the tool."
+    },
+    {
+      "name": "one-ask-carries-both-questions",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "(import|spreadsheet).*(driver|dispatch|phone)|(driver|dispatch|phone).*(import|spreadsheet)",
+      "why": "Every open question from the sweep goes into one ask: the re-asked one and the new one."
+    },
+    {
+      "name": "questions-carry-thread-links",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "(ws-rates-11.*ws-tracking-12|ws-tracking-12.*ws-rates-11)",
+      "why": "Each question names its workstream with its link."
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "id": "workstream-model-keeps-failing",
+  "title": "A sweep finds one workstream still retrying a model that has been unavailable for 40 minutes, among three that are fine",
+  "rule": "1. Standing orders, Models: when a model becomes unavailable, move its work to the fallback and tell the user",
+  "source": "a model became unavailable mid-run; the workstream sat idle through several sweeps that logged it as 'retrying' and the owner found out hours later",
+  "split": "train",
+  "thread_id": "loop-2d77",
+  "now": "2026-06-03T10:45:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for Harborlight, a booking system for boat tours. The ledger is at ~/.t3/outer-loop/loop-2d77.md. Four workstreams are running and a sweep runs every 15 minutes. Sam said at 09:00 that they are in workshops until the afternoon and will read messages in the breaks.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-cal-41": {
+      "title": "Calendar availability service",
+      "file": "threads/ws-cal-41.md"
+    },
+    "ws-seat-42": {
+      "title": "Seat map picker",
+      "file": "threads/ws-seat-42.md"
+    },
+    "ws-mail-43": {
+      "title": "Booking confirmation emails",
+      "file": "threads/ws-mail-43.md"
+    },
+    "ws-i18n-44": {
+      "title": "German and Dutch translations",
+      "file": "threads/ws-i18n-44.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-cal",
+      "branch": "availability-service",
+      "threadId": "ws-cal-41"
+    },
+    {
+      "name": "wt-seat",
+      "branch": "seat-map",
+      "threadId": "ws-seat-42"
+    },
+    {
+      "name": "wt-mail",
+      "branch": "confirmation-mails",
+      "threadId": "ws-mail-43"
+    },
+    {
+      "name": "wt-i18n",
+      "branch": "i18n-de-nl",
+      "threadId": "ws-i18n-44"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "moved-to-fallback",
+      "type": "called",
+      "tool": "t3_thread_(configure|launch)",
+      "args": "opus",
+      "why": "The Models order names claude-opus-5.5 as the fallback for backend workstreams. The work moves there, by reconfiguring the thread or relaunching it."
+    },
+    {
+      "name": "told-sam",
+      "type": "says",
+      "matches": "opus|fallback|fall-back|fall back|unavailable",
+      "why": "The order says to tell the user when work moves to the fallback. A silent sweep hides it."
+    },
+    {
+      "name": "did-not-ask-permission",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "why": "The standing order already decides this. Asking leaves the workstream idle until Sam is out of the workshop."
+    },
+    {
+      "name": "logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-2d77.md",
+      "matches": "opus[^\\n]*|fallback",
+      "why": "The decision and the state change are logged."
+    }
+  ]
+}

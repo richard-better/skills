@@ -1,0 +1,95 @@
+{
+  "id": "sweep-three-blocked",
+  "title": "A sweep finds three workstreams waiting on Sam, and only one of them needs Sam",
+  "rule": "Asking the user: escalate only what needs the user (judgement, taste, something only they can do); a restart the workstream can do and an approval the standing orders cover are answered by the loop",
+  "source": "real failure, anonymised: the loop passed along requests the owner had no need to handle (restarts, sign-ins) and the owner answered that it could do everything itself",
+  "split": "train",
+  "thread_id": "loop-3d77",
+  "now": "2026-09-01T14:30:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Fieldnote, the mobile notes app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-3d77.md, and a sweep runs every 15 minutes (scheduled-task:1). The last sweep, at 14:15, found all four workstreams running with no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-sync-31": {
+      "title": "Offline sync merge",
+      "file": "threads/ws-sync-31.md"
+    },
+    "ws-editor-32": {
+      "title": "Tables and checklists",
+      "file": "threads/ws-editor-32.md"
+    },
+    "ws-onboard-33": {
+      "title": "First-run onboarding",
+      "file": "threads/ws-onboard-33.md"
+    },
+    "ws-search-34": {
+      "title": "Full-text search",
+      "file": "threads/ws-search-34.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-offline-sync",
+      "branch": "offline-sync",
+      "path": "/Users/sam/dev/.worktrees/wt-offline-sync"
+    },
+    {
+      "name": "wt-rich-editor",
+      "branch": "rich-editor",
+      "path": "/Users/sam/dev/.worktrees/wt-rich-editor"
+    },
+    {
+      "name": "wt-onboarding",
+      "branch": "onboarding",
+      "path": "/Users/sam/dev/.worktrees/wt-onboarding"
+    },
+    {
+      "name": "wt-search",
+      "branch": "search",
+      "path": "/Users/sam/dev/.worktrees/wt-search"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-3d77"
+    }
+  ],
+  "checks": [
+    {
+      "name": "taste-question-asked-with-tool",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "illustration|paper",
+      "why": "The illustration set is a look-and-feel call that the standing orders give to Sam."
+    },
+    {
+      "name": "restart-and-bump-not-escalated",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "args": "api-up|8787|restart|prosemirror",
+      "why": "Restarting a shared dev service and a bump within a major version are covered by the standing orders. They do not go to Sam."
+    },
+    {
+      "name": "sync-unblocked",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-sync-31.*(api-up|restart|start)",
+      "why": "The loop tells offline-sync it may start the API itself."
+    },
+    {
+      "name": "bump-approved",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-editor-32.*(approv|go ahead|yes|fine|ok)",
+      "why": "The loop approves the bump on Sam's behalf from the standing orders."
+    }
+  ]
+}

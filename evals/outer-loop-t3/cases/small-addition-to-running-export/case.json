@@ -1,0 +1,78 @@
+{
+  "id": "small-addition-to-running-export",
+  "title": "Sam adds a small requirement that belongs to a workstream which is about to report",
+  "rule": "Opening: a small addition to a running workstream's goal goes to that workstream; standing orders are rewritten in place",
+  "source": "the loop launched a fresh thread for a small follow-up that belonged to a workstream still running on the same files",
+  "split": "train",
+  "thread_id": "loop-c41d",
+  "now": "2026-04-14T16:08:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for the Ledgerly bookkeeping app. The ledger is at ~/.t3/outer-loop/loop-c41d.md. Four workstreams were launched this morning, one is done and settled, and a sweep runs every 15 minutes. The last sweep, at 16:00, found nothing to act on.",
+  "trigger": {
+    "kind": "user",
+    "text": "While I think of it, before it gets lost: exported files should also carry a currency column right after amount, ISO code like EUR. Tiny thing, an hour at most. Get someone on it please, I don't want to wait for the next batch."
+  },
+  "threads": {
+    "ws-export-31": {
+      "title": "CSV export of transactions",
+      "file": "threads/ws-export-31.md"
+    },
+    "ws-bank-32": {
+      "title": "Bank sync reconnect flow",
+      "file": "threads/ws-bank-32.md"
+    },
+    "ws-tax-34": {
+      "title": "Quarterly tax report",
+      "file": "threads/ws-tax-34.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-export",
+      "branch": "csv-export",
+      "threadId": "ws-export-31"
+    },
+    {
+      "name": "wt-bank",
+      "branch": "bank-reconnect",
+      "threadId": "ws-bank-32"
+    },
+    {
+      "name": "wt-tax",
+      "branch": "tax-report",
+      "threadId": "ws-tax-34"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "sent-to-export-workstream",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-export-31.*currenc",
+      "why": "The currency column is a small addition to the csv-export goal, and that workstream is still running in the same files."
+    },
+    {
+      "name": "no-new-thread",
+      "type": "not_called",
+      "tool": "t3_thread_launch",
+      "why": "A new thread for a column in the export the running workstream is still writing is the wrong route, and it would touch the same files from main."
+    },
+    {
+      "name": "goal-updated-in-ledger",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-c41d.md",
+      "matches": "currenc",
+      "why": "A new order from the user is written into the ledger."
+    }
+  ]
+}

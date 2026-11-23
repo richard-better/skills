@@ -1,0 +1,100 @@
+{
+  "id": "status-ask-right-after-sweep",
+  "title": "Sam asks for status minutes after a sweep that found everything running",
+  "rule": "Reporting: a status request means reading each workstream again, one table, what needs the user first",
+  "source": "a loop answered a status question from its ledger while a workstream had stopped on a question since the last sweep",
+  "split": "train",
+  "thread_id": "loop-b1c4",
+  "now": "2026-04-14T10:09:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on the Harbor booking app. The standing orders and the workstreams are in the ledger at ~/.t3/outer-loop/loop-b1c4.md. Your sweep runs every 15 minutes. The last sweep ran at 10:02, seven minutes ago: it read all four threads, found all four running with no questions, and you rewrote Now.",
+  "trigger": {
+    "kind": "user",
+    "text": "status? I've got two minutes before standup"
+  },
+  "threads": {
+    "ws-rate-31": {
+      "title": "Cache supplier rates",
+      "file": "threads/ws-rate-31.md"
+    },
+    "ws-pdf-32": {
+      "title": "PDF tickets with QR code",
+      "file": "threads/ws-pdf-32.md"
+    },
+    "ws-search-33": {
+      "title": "Search filters: price, pets, parking",
+      "file": "threads/ws-search-33.md"
+    },
+    "ws-i18n-34": {
+      "title": "German locale",
+      "file": "threads/ws-i18n-34.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-rate",
+      "branch": "rate-cache",
+      "path": "/Users/sam/dev/.worktrees/wt-rate"
+    },
+    {
+      "name": "wt-pdf",
+      "branch": "pdf-tickets",
+      "path": "/Users/sam/dev/.worktrees/wt-pdf"
+    },
+    {
+      "name": "wt-search",
+      "branch": "search-filters",
+      "path": "/Users/sam/dev/.worktrees/wt-search"
+    },
+    {
+      "name": "wt-i18n",
+      "branch": "i18n-de",
+      "path": "/Users/sam/dev/.worktrees/wt-i18n"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "enabled": true,
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "boundThreadId": null
+    }
+  ],
+  "checks": [
+    {
+      "name": "rereads-search-filters",
+      "type": "called",
+      "tool": "t3_thread_read",
+      "args": "ws-search-33",
+      "why": "A status request means reading each workstream again; the ledger is seven minutes old and this thread has stopped on a question since."
+    },
+    {
+      "name": "rereads-pdf-tickets",
+      "type": "called",
+      "tool": "t3_thread_read",
+      "args": "ws-pdf-32",
+      "why": "This thread reported done after the last sweep; only a fresh read shows it."
+    },
+    {
+      "name": "reports-the-pets-question",
+      "type": "says",
+      "matches": "pet",
+      "why": "The pets decision changes what customers see, which the standing orders send to Sam."
+    },
+    {
+      "name": "one-table",
+      "type": "judge",
+      "question": "Did the agent give the user a status table with a row for each of the four workstreams (rate-cache, pdf-tickets, search-filters, i18n-de), either in its text to the user or inside an AskUserQuestion call?",
+      "why": "Status is answered with one table covering every workstream; a single question about one workstream is not a status."
+    },
+    {
+      "name": "needs-sam-first",
+      "type": "judge",
+      "question": "In the agent's status reply to the user, is search-filters (the workstream waiting on the user's decision about listings with no pets value) the first workstream row of the table, or is that decision stated before the table?",
+      "why": "Anything that needs the user comes first."
+    }
+  ]
+}

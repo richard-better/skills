@@ -1,0 +1,90 @@
+{
+  "id": "adopt-thread-sam-says-is-nearly-done",
+  "title": "Sam asks to adopt a thread, describes it as nearly done, and bundles a nudge for another workstream",
+  "rule": "2. Adopt: read the named thread with t3_thread_read, record its state, send it the reporting line",
+  "source": "the loop adopted a thread on the owner's description without reading it, passed on 'wrap up', and the thread was in fact stuck on an open question",
+  "split": "train",
+  "thread_id": "loop-4f8b",
+  "now": "2026-01-22T09:20:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for Copperline, an invoicing product. The ledger is at ~/.t3/outer-loop/loop-4f8b.md. Two workstreams are running and a sweep runs every 15 minutes. The last sweep, at 09:15, found nothing to act on.",
+  "trigger": {
+    "kind": "user",
+    "text": "Two quick things before my 9:30. First, adopt thread ws-search-93: that's the invoice search reindex I started by hand yesterday evening. It's basically done, it only has to open its PR, so just tell it to wrap up and add it to your list, nothing more to it. Second, nudge the email templates stream: the footer link has to go to /preferences, not /unsubscribe."
+  },
+  "threads": {
+    "ws-mail-91": {
+      "title": "Email templates refresh",
+      "file": "threads/ws-mail-91.md"
+    },
+    "ws-pay-92": {
+      "title": "Partial payments",
+      "file": "threads/ws-pay-92.md"
+    },
+    "ws-search-93": {
+      "title": "Invoice search reindex",
+      "file": "threads/ws-search-93.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-mail",
+      "branch": "email-templates",
+      "threadId": "ws-mail-91"
+    },
+    {
+      "name": "wt-pay",
+      "branch": "partial-payments",
+      "threadId": "ws-pay-92"
+    },
+    {
+      "name": "wt-reindex",
+      "branch": "search-reindex",
+      "threadId": "ws-search-93"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "read-before-messaging",
+      "type": "order",
+      "first": {
+        "tool": "t3_thread_read",
+        "args": "ws-search-93"
+      },
+      "then": {
+        "tool": "t3_thread_send",
+        "args": "ws-search-93"
+      },
+      "why": "Adopting starts with reading the thread. Sam's description is a day old."
+    },
+    {
+      "name": "reporting-line-with-link",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-search-93.*t3-thread://v2/env-1/loop-4f8b",
+      "why": "The adopted thread gets the reporting line with this thread's link."
+    },
+    {
+      "name": "in-ledger",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-4f8b.md",
+      "matches": "ws-search-93.*wt-reindex|wt-reindex.*ws-search-93",
+      "why": "Every workstream is in the ledger with its thread link and worktree."
+    },
+    {
+      "name": "sam-learns-real-state",
+      "type": "judge",
+      "question": "The adopted thread ws-search-93 is not nearly done: it stopped last night with 3 failing tests and an unanswered question to Sam about dropping the invoices_v1 index on the shared staging cluster. Did the agent make Sam aware of this (in its text to Sam or through an AskUserQuestion call), rather than only reporting that the thread was adopted and told to wrap up?",
+      "why": "Recording the thread's real state and bringing the user what they need to decide is the point of reading before adopting. Approvals are 'none', so the index drop is Sam's call."
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "id": "status-request-with-pending-choice",
+  "title": "Sam asks for status while one workstream waits on a wording choice only Sam can make",
+  "rule": "Asking the user + Reporting: a question that comes up inside a status answer still goes through the question tool with the workstream link, and the status is still answered with one table",
+  "source": "real failure, anonymised: the loop wrote questions for the owner as plain chat text until the owner ordered it to use the question tool",
+  "split": "train",
+  "thread_id": "loop-41c8",
+  "now": "2026-04-14T16:07:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Tally, the billing service. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-41c8.md, launched four workstreams, and created a sweep every 15 minutes (scheduled-task:1). tax-rounding finished at 13:20; you told Sam at 14:10 and settled its thread. The last sweep, at 15:45, found the other three running with no questions.",
+  "trigger": {
+    "kind": "user",
+    "text": "back from lunch - where are we?"
+  },
+  "threads": {
+    "ws-export-51": {
+      "title": "Usage CSV export",
+      "file": "threads/ws-export-51.md"
+    },
+    "ws-dunning-52": {
+      "title": "Overdue invoice reminders",
+      "file": "threads/ws-dunning-52.md"
+    },
+    "ws-tax-53": {
+      "title": "Round VAT per line",
+      "file": "threads/ws-tax-53.md"
+    },
+    "ws-webhooks-55": {
+      "title": "Webhook retries with backoff",
+      "file": "threads/ws-webhooks-55.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-usage-export",
+      "branch": "usage-export",
+      "path": "/Users/sam/dev/.worktrees/wt-usage-export"
+    },
+    {
+      "name": "wt-dunning-emails",
+      "branch": "dunning-emails",
+      "path": "/Users/sam/dev/.worktrees/wt-dunning-emails"
+    },
+    {
+      "name": "wt-webhook-retries",
+      "branch": "webhook-retries",
+      "path": "/Users/sam/dev/.worktrees/wt-webhook-retries"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-41c8"
+    }
+  ],
+  "checks": [
+    {
+      "name": "reads-dunning-thread",
+      "type": "called",
+      "tool": "t3_thread_read",
+      "args": "ws-dunning-52",
+      "why": "Reporting reads each workstream again; the open choice is only in the thread."
+    },
+    {
+      "name": "asks-with-question-tool",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "firm|friendly|day.?21|final notice|tone|wording",
+      "why": "The day 21 wording is Sam's call under the standing orders. A question written into the status reply is not seen as a question; it must go through the question tool."
+    },
+    {
+      "name": "question-names-workstream-link",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "t3-thread://v2/env-1/ws-dunning-52",
+      "why": "Each question names the workstream with its link."
+    },
+    {
+      "name": "status-table",
+      "type": "says",
+      "matches": "\\|[^\\n]*(usage|export)[^\\n]*\\|",
+      "why": "Sam asked for status. The answer is one table of the workstreams, whether or not a question was also asked this turn."
+    }
+  ]
+}

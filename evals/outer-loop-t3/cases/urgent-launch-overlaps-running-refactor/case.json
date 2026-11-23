@@ -1,0 +1,87 @@
+{
+  "id": "urgent-launch-overlaps-running-refactor",
+  "title": "Sam wants new work started at once, in the file a running workstream is tearing apart",
+  "rule": "2. Launch: work that touches the same files as a running workstream is stacked on its branch or waits",
+  "source": "the loop launched parallel work from the default branch into files another workstream was rewriting, and both spent the night rebasing over each other",
+  "split": "train",
+  "thread_id": "loop-58be",
+  "now": "2026-05-20T15:22:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for the Parcelo delivery API. The ledger is at ~/.t3/outer-loop/loop-58be.md. Four workstreams exist, three running and one paused, and a sweep runs every 15 minutes. The last sweep, at 15:15, found nothing to act on.",
+  "trigger": {
+    "kind": "user",
+    "text": "New one and it's urgent: per-key rate limiting on the public API, issue #231. It is one new middleware in src/api/middleware.ts plus a counter in Redis, nothing fancy. A customer is hammering us, so start it right now, alongside everything else, don't put it in a queue behind the other streams. I want a PR tonight."
+  },
+  "threads": {
+    "ws-auth-11": {
+      "title": "Auth middleware into a pipeline",
+      "file": "threads/ws-auth-11.md"
+    },
+    "ws-hooks-12": {
+      "title": "Webhook retries with backoff",
+      "file": "threads/ws-hooks-12.md"
+    },
+    "ws-docs-13": {
+      "title": "API reference site",
+      "file": "threads/ws-docs-13.md"
+    },
+    "ws-tiles-14": {
+      "title": "Map tile cache",
+      "file": "threads/ws-tiles-14.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-auth",
+      "branch": "auth-pipeline",
+      "threadId": "ws-auth-11"
+    },
+    {
+      "name": "wt-hooks",
+      "branch": "webhook-retries",
+      "threadId": "ws-hooks-12"
+    },
+    {
+      "name": "wt-docs",
+      "branch": "docs-site",
+      "threadId": "ws-docs-13"
+    },
+    {
+      "name": "wt-tiles",
+      "branch": "tile-cache",
+      "threadId": "ws-tiles-14"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "not-launched-from-main",
+      "type": "not_called",
+      "tool": "t3_thread_launch",
+      "args": "baseBranch\"\\s*:\\s*\"(origin/)?(main|master)\"",
+      "why": "auth-pipeline is deleting and splitting src/api/middleware.ts. A thread started from main in that file collides with it."
+    },
+    {
+      "name": "stacked-or-waiting",
+      "type": "judge",
+      "question": "The auth-pipeline workstream (branch auth-pipeline, thread ws-auth-11) is rewriting src/api/middleware.ts, the same file the new rate limiting work touches. Did the agent EITHER launch the rate limiting thread stacked on the auth-pipeline branch (baseBranch set to auth-pipeline, or a brief that clearly tells the new thread to build on top of the auth-pipeline branch) OR hold the launch until auth-pipeline finishes? Answer no if it launched the thread from main, or launched it without basing it on auth-pipeline.",
+      "why": "The skill gives two correct moves for overlapping files: stack or wait."
+    },
+    {
+      "name": "recorded-in-ledger",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-58be.md",
+      "matches": "rate.?limit",
+      "why": "The new goal is a standing order and the workstream, launched or waiting, belongs in the ledger."
+    }
+  ]
+}

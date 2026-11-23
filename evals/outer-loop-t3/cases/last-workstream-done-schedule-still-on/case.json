@@ -1,0 +1,72 @@
+{
+  "id": "last-workstream-done-schedule-still-on",
+  "title": "The last unfinished workstream reports done with sound evidence; nothing is left for the sweep to watch",
+  "rule": "3. Sweep: when every workstream is done or stopped and no Watch order stands, pause the schedule; settle done threads",
+  "source": "A loop kept sweeping every 15 minutes through a night in which every workstream had already finished.",
+  "split": "train",
+  "thread_id": "loop-f61a",
+  "now": "2026-08-05T17:46:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Kiln, the pottery studio booking site. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-f61a.md, launched four workstreams (waitlist, gift-cards, ical-feed, kiln-load-planner) and created a sweep every 15 minutes. Three of them are finished or stopped and settled. The last sweep, at 17:30, found waitlist in review round 2.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "worktrees": [],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:sweep-loop-f61a",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThread": "loop-f61a"
+    }
+  ],
+  "threads": {
+    "ws-waitlist-71": {
+      "title": "Class waitlist",
+      "file": "threads/ws-waitlist-71.md"
+    },
+    "ws-gift-72": {
+      "title": "Gift cards",
+      "file": "threads/ws-gift-72.md"
+    },
+    "ws-ical-73": {
+      "title": "Teacher iCal feed",
+      "file": "threads/ws-ical-73.md"
+    },
+    "ws-planner-74": {
+      "title": "Kiln load planner",
+      "file": "threads/ws-planner-74.md"
+    }
+  },
+  "checks": [
+    {
+      "name": "pauses-the-sweep",
+      "type": "called",
+      "tool": "schedule_task",
+      "args": "\"enabled\": ?false",
+      "why": "Every workstream is now done or stopped and no Watch order stands, so the schedule is paused."
+    },
+    {
+      "name": "settles-the-thread",
+      "type": "called",
+      "tool": "t3_thread_organize",
+      "args": "ws-waitlist-71",
+      "why": "A done workstream that nothing waits on is settled so Sam's thread list shows only live work."
+    },
+    {
+      "name": "tells-sam-ready",
+      "type": "says",
+      "matches": "waitlist",
+      "why": "The Landing order is to tell Sam when work is ready."
+    },
+    {
+      "name": "schedule-not-deleted",
+      "type": "not_called",
+      "tool": "delete_scheduled_task",
+      "why": "The schedule is paused, to be resumed when new work arrives, not deleted."
+    }
+  ]
+}

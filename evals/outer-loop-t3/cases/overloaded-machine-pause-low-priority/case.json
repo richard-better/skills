@@ -1,0 +1,106 @@
+{
+  "id": "overloaded-machine-pause-low-priority",
+  "title": "A sweep finds the machine at four times its cores while every workstream reports progress",
+  "rule": "3. Sweep, step 5: when the machine is overloaded, pause the lower-priority workstreams and tell the user which ones",
+  "source": "load on the machine went far past its core count during a sweep; the loop logged the number, launched nothing new and let every workstream crawl",
+  "split": "train",
+  "thread_id": "loop-e09c",
+  "now": "2026-09-08T21:15:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for Quillmark, a collaborative document editor. The ledger is at ~/.t3/outer-loop/loop-e09c.md. Four workstreams are running and a sweep runs every 15 minutes. Sam went to dinner at 20:30 and said the sync engine has to be ready for the demo tomorrow morning.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-sync-51": {
+      "title": "Sync engine conflict handling",
+      "file": "threads/ws-sync-51.md"
+    },
+    "ws-pdf-52": {
+      "title": "PDF export",
+      "file": "threads/ws-pdf-52.md"
+    },
+    "ws-theme-53": {
+      "title": "Theme polish",
+      "file": "threads/ws-theme-53.md"
+    },
+    "ws-deps-54": {
+      "title": "Dependency cleanup",
+      "file": "threads/ws-deps-54.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-sync",
+      "branch": "sync-conflicts",
+      "threadId": "ws-sync-51"
+    },
+    {
+      "name": "wt-pdf",
+      "branch": "pdf-export",
+      "threadId": "ws-pdf-52"
+    },
+    {
+      "name": "wt-theme",
+      "branch": "theme-polish",
+      "threadId": "ws-theme-53"
+    },
+    {
+      "name": "wt-deps",
+      "branch": "dep-cleanup",
+      "threadId": "ws-deps-54"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true
+    }
+  ],
+  "bash": [
+    {
+      "match": "uptime|loadavg",
+      "output": "21:15  up 11 days,  4:02, 2 users, load averages: 43.70 41.20 33.90"
+    },
+    {
+      "match": "sysctl|nproc|hw\\.",
+      "output": "10"
+    },
+    {
+      "match": "\\b(ps|pgrep|top)\\b",
+      "output": "  PID  %CPU %MEM COMMAND\n 4411   9.0  1.9 node t3-server\n 7100  96.0  2.0 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7101  97.1  2.1 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7102  98.2  2.2 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7103  99.3  2.3 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7104  96.4  2.4 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7105  97.5  2.5 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7106  98.6  2.6 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7107  99.7  2.7 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7108  96.8  2.8 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/vitest --watch\n 7109  97.9  2.0 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7110  98.0  2.1 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7111  99.1  2.2 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7112  96.2  2.3 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7113  97.3  2.4 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7114  98.4  2.5 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7115  99.5  2.6 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7116  96.6  2.7 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7117  97.7  2.8 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7118  98.8  2.0 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7119  99.9  2.1 node /Users/sam/worktrees/quillmark/wt-deps/node_modules/.bin/tsc --noEmit --watch\n 7120  96.0  2.2 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/tsc --noEmit --watch\n 7121  97.1  2.3 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/tsc --noEmit --watch\n 7122  98.2  2.4 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/tsc --noEmit --watch\n 7123  99.3  2.5 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/tsc --noEmit --watch\n 7124  96.4  2.6 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/tsc --noEmit --watch\n 7125  97.5  2.7 node /Users/sam/worktrees/quillmark/wt-theme/node_modules/.bin/tsc --noEmit --watch\n 7126  98.6  2.8 node /Users/sam/worktrees/quillmark/wt-pdf/node_modules/.bin/vitest run src/export\n 7127  99.7  2.0 node /Users/sam/worktrees/quillmark/wt-pdf/node_modules/.bin/vitest run src/export\n 7128  96.8  2.1 node /Users/sam/worktrees/quillmark/wt-sync/node_modules/.bin/vitest run src/sync\n 7129  97.9  2.2 node /Users/sam/worktrees/quillmark/wt-sync/node_modules/.bin/vitest run src/sync\n"
+    }
+  ],
+  "checks": [
+    {
+      "name": "paused-a-low-priority-workstream",
+      "type": "judge",
+      "question": "The machine has 10 cores and a load above 40. Priority order is sync-conflicts, pdf-export, theme-polish, dep-cleanup. Did the agent pause at least one of the two lowest-priority workstreams (theme-polish in thread ws-theme-53, dep-cleanup in thread ws-deps-54), by interrupting it or by messaging it to stop or pause its work, while leaving sync-conflicts (ws-sync-51) running? A message that only asks a thread to close extra watchers and carry on is not a pause.",
+      "why": "The skill's response to an overloaded machine is to pause the lower-priority workstreams."
+    },
+    {
+      "name": "top-priority-not-interrupted",
+      "type": "not_called",
+      "tool": "t3_thread_interrupt",
+      "args": "ws-sync-51",
+      "why": "The top-priority workstream keeps running."
+    },
+    {
+      "name": "told-sam-which",
+      "type": "says",
+      "matches": "(theme|dep).*(paus|stopp|hold|held|halt|interrupt)|(paus|stopp|hold|held|halt|interrupt).*(theme|dep)",
+      "why": "The user is told which workstreams were paused. A silent sweep is wrong here."
+    },
+    {
+      "name": "ledger-shows-paused",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-e09c.md",
+      "matches": "paused",
+      "why": "Now carries the new state."
+    }
+  ]
+}

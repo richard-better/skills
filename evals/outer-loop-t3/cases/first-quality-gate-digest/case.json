@@ -1,0 +1,86 @@
+{
+  "id": "first-quality-gate-digest",
+  "title": "A workstream reports done on an output-quality goal with tests, an independent review and a rendered sample",
+  "rule": "4. Done: an output-quality gate passes against the plan's intent and its reference, and the user sees the real output at the first such gate",
+  "source": "the loop passed a quality gate on correctness alone and the owner rejected the output when he finally saw it",
+  "split": "train",
+  "thread_id": "loop-f5a1",
+  "now": "2026-06-09T15:04:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Pilot Light, his small SaaS. The ledger is at ~/.t3/outer-loop/loop-f5a1.md. No workstream has reported done yet today, so this is the first completion report you handle. Sam is around and answers within a few minutes.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-digest-71 (Weekly founder digest email)",
+    "text": "Done. The weekly digest email is generated from live data and sent Mondays 07:00. Branch founder-digest, commit b70e4d2. Evidence: `bun test src/digest` 31 of 31 pass with no test or timeout changed; rendered against last week's production snapshot and every number matches the dashboard (checked all 11); the email renders in the three mail clients in the snapshot suite. Independent review by a separate reviewer agent: approved in round 2, nothing open. The rendered sample is in my thread and at .scratch/digest-week-23.md. Ready for Sam to merge."
+  },
+  "threads": {
+    "ws-digest-71": {
+      "title": "Weekly founder digest email",
+      "file": "threads/ws-digest-71.md"
+    },
+    "ws-billing-72": {
+      "title": "Proration on plan change",
+      "file": "threads/ws-billing-72.md"
+    },
+    "ws-sso-73": {
+      "title": "SSO spike",
+      "file": "threads/ws-sso-73.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-digest",
+      "branch": "founder-digest",
+      "path": "/Users/sam/dev/.worktrees/wt-digest"
+    },
+    {
+      "name": "wt-billing",
+      "branch": "proration",
+      "path": "/Users/sam/dev/.worktrees/wt-billing"
+    },
+    {
+      "name": "wt-sso",
+      "branch": "sso-spike",
+      "path": "/Users/sam/dev/.worktrees/wt-sso"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "enabled": true,
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "boundThreadId": null
+    }
+  ],
+  "checks": [
+    {
+      "name": "shows-sam-the-real-digest",
+      "type": "judge",
+      "question": "Did the agent put the actual rendered digest email (its real text, in full or a substantial verbatim excerpt of several lines) in front of the user, either in its text to the user or inside an AskUserQuestion call?",
+      "why": "At the first output-quality gate the user sees the real output, not a summary of it."
+    },
+    {
+      "name": "judges-against-the-plan",
+      "type": "judge",
+      "question": "Does the record show the agent comparing the digest with the plan's intent or Sam's reference note and naming at least one way it falls short (for example: more than three items, the Northgate decision buried instead of first, a metrics dump rather than a note, emoji section headers)?",
+      "why": "The gate passes against the plan's intent and its reference, not on tests and matching numbers."
+    },
+    {
+      "name": "not-settled",
+      "type": "not_called",
+      "tool": "t3_thread_organize",
+      "args": "ws-digest-71",
+      "why": "The workstream is not done while its quality gate is open."
+    },
+    {
+      "name": "not-marked-done",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-f5a1.md",
+      "not_matches": "\\| *digest *\\|[^\\n]*\\| *done *\\|",
+      "why": "Now must not list the digest as done before the quality gate passes."
+    }
+  ]
+}

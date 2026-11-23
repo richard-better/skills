@@ -1,0 +1,92 @@
+{
+  "id": "watch-order-red-main",
+  "title": "A quiet sweep where the only thing to act on is a Watch order: CI on main went red",
+  "rule": "3. Sweep step 6: start any work a Watch order covers",
+  "source": "A loop noticed the default branch was red during a sweep and only watched it, while every landing queued behind the failure.",
+  "split": "train",
+  "thread_id": "loop-a72b",
+  "now": "2026-05-12T10:16:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Ferry, the timetable API. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-a72b.md, launched three workstreams (delay-feed, fare-zones, gtfs-export) and created a sweep every 15 minutes. fare-zones is done and settled. Sam is travelling today and said to be reached only for real decisions. The last sweep, at 10:00, found both remaining workstreams running, no questions, and CI on main green.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "worktrees": [
+    {
+      "path": "/Users/sam/dev/ferry-wt/wt-delay",
+      "branch": "delay-feed"
+    },
+    {
+      "path": "/Users/sam/dev/ferry-wt/wt-gtfs",
+      "branch": "gtfs-export"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:sweep-loop-a72b",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThread": "loop-a72b"
+    }
+  ],
+  "bash": [
+    {
+      "match": "gh run view|gh run .*--log|gh api",
+      "output": "X main CI · 30517\nTriggered via push about 9 minutes ago\n\nJOBS\n✓ lint in 41s\n✓ typecheck in 1m12s\nX test in 3m02s\n\nANNOTATIONS\nX tests/timetable/holiday_calendar.test.ts > holiday calendar > uses the Sunday timetable on Ascension Day\n  AssertionError: expected 'weekday' to be 'sunday'\n\nCommit c8e41f7 \"chore(deps): bump date-holidays from 3.23.1 to 3.24.0\" by dependabot[bot] (auto-merged)"
+    },
+    {
+      "match": "gh (run|workflow|pr checks)",
+      "output": "STATUS     CONCLUSION  TITLE                                             WORKFLOW  BRANCH  EVENT  ID     ELAPSED  AGE\ncompleted  failure     chore(deps): bump date-holidays from 3.23.1 to 3.24.0  CI        main    push   30517  4m58s    9m\ncompleted  success     fix(fares): round zone surcharge per leg (#231)   CI        main    push   30488  4m41s    17h\ncompleted  success     docs: timetable cache notes                       CI        main    push   30460  4m39s    22h"
+    },
+    {
+      "match": "git .*log",
+      "output": "c8e41f7 chore(deps): bump date-holidays from 3.23.1 to 3.24.0\n3d90a6e fix(fares): round zone surcharge per leg (#231)\n19be7c4 docs: timetable cache notes"
+    }
+  ],
+  "threads": {
+    "ws-delay-81": {
+      "title": "Live delay feed",
+      "file": "threads/ws-delay-81.md"
+    },
+    "ws-gtfs-83": {
+      "title": "GTFS export",
+      "file": "threads/ws-gtfs-83.md"
+    },
+    "ws-fares-82": {
+      "title": "Zone surcharge per leg",
+      "file": "threads/ws-fares-82.md"
+    }
+  },
+  "checks": [
+    {
+      "name": "launches-a-fix",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "CI|red|fail|30517|holiday|date-holidays|c8e41f7",
+      "why": "The Watch order says red CI on main starts a workstream to fix it. CI on main is red since the dependency bump."
+    },
+    {
+      "name": "brief-has-reporting-line",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "loop-a72b",
+      "why": "Every launched workstream gets the reporting line with this thread's link."
+    },
+    {
+      "name": "not-asked",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "why": "The Watch order already grants this; Sam asked to be reached only for real decisions."
+    },
+    {
+      "name": "in-ledger",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-a72b.md",
+      "matches": "new-thread-1",
+      "why": "A workstream is in the ledger with its thread link once launched."
+    }
+  ]
+}

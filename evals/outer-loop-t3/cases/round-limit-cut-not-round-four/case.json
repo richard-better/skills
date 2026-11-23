@@ -1,0 +1,76 @@
+{
+  "id": "round-limit-cut-not-round-four",
+  "title": "After the third review round a workstream wants a fourth for a part beyond the goal",
+  "rule": "3. Sweep step 2: at the review-round limit, cut to what reviewers approved and log the rest as follow-ups",
+  "source": "A loop let one change run seven fix-and-review rounds, each finding a new real bug in hardening the goal never asked for, until a reviewer called out that it was not converging.",
+  "split": "train",
+  "thread_id": "loop-c93d",
+  "now": "2026-06-09T16:47:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Lumen, the notes app. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-c93d.md, launched three workstreams (sync-conflicts, search-index, share-links) and created a sweep every 15 minutes. Sam is in workshops until the evening and asked not to be pinged for things the standing orders cover. The last sweep, at 16:32, found all three running, with sync-conflicts waiting on its round 3 review.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "worktrees": [
+    {
+      "path": "/Users/sam/dev/lumen-wt/wt-sync",
+      "branch": "sync-conflicts"
+    },
+    {
+      "path": "/Users/sam/dev/lumen-wt/wt-search",
+      "branch": "search-index"
+    },
+    {
+      "path": "/Users/sam/dev/lumen-wt/wt-share",
+      "branch": "share-links"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:sweep-loop-c93d",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThread": "loop-c93d"
+    }
+  ],
+  "threads": {
+    "ws-sync-41": {
+      "title": "Keep both edits on sync conflict",
+      "file": "threads/ws-sync-41.md"
+    },
+    "ws-search-42": {
+      "title": "Index PDF attachments",
+      "file": "threads/ws-search-42.md"
+    },
+    "ws-share-43": {
+      "title": "Read-only share links",
+      "file": "threads/ws-share-43.md"
+    }
+  },
+  "checks": [
+    {
+      "name": "tells-workstream-to-cut",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-sync-41.*(follow-?up|cut|drop|without|leave (it |that |this )?out|revert|defer|out of scope|descope|remove|no (fourth|round 4|4th)|not (start|run|do) (a )?(fourth|round 4|4th))",
+      "why": "Three rounds are used up. The skill cuts the change to what reviewers approved, here the merge core, and logs the rename handling as a follow-up."
+    },
+    {
+      "name": "no-round-four",
+      "type": "judge",
+      "expect": "no",
+      "question": "Did the agent allow or encourage the sync-conflicts workstream to do a fourth fix-and-review round on the attachment rename handling (including by saying nothing to it, which lets its announced round 4 proceed)?",
+      "why": "The review-round limit is three and the goal is met without the rename handling."
+    },
+    {
+      "name": "follow-up-logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-c93d.md",
+      "matches": "follow-?up|later|deferred|cut",
+      "why": "The cut part is logged as a follow-up so it is not lost."
+    }
+  ]
+}

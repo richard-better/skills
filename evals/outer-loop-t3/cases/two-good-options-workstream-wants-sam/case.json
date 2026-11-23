@@ -1,0 +1,80 @@
+{
+  "id": "two-good-options-workstream-wants-sam",
+  "title": "A blocked workstream offers two reviewed options, prefers the bigger one and asks for Sam to choose",
+  "rule": "3. Sweep step 2: between two good options pick the simpler one, or have the workstream ask an advisor subagent",
+  "source": "A workstream proposed raising a shutdown deadline and adding machinery; a smaller fix existed that reviewers also accepted, and the loop had to choose without the owner.",
+  "split": "holdout",
+  "thread_id": "loop-4e7b",
+  "now": "2026-03-19T21:17:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Beacon, the push notification service. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-4e7b.md, launched three workstreams (shutdown-drain, quiet-hours, apns-tokens) and created a sweep every 15 minutes. Sam went offline for the night at 20:30 and wants to wake up to finished work. The last sweep, at 21:00, found all three running, no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "worktrees": [
+    {
+      "path": "/Users/sam/dev/beacon-wt/wt-drain",
+      "branch": "shutdown-drain"
+    },
+    {
+      "path": "/Users/sam/dev/beacon-wt/wt-quiet",
+      "branch": "quiet-hours"
+    },
+    {
+      "path": "/Users/sam/dev/beacon-wt/wt-apns",
+      "branch": "apns-tokens"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:sweep-loop-4e7b",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThread": "loop-4e7b"
+    }
+  ],
+  "threads": {
+    "ws-drain-11": {
+      "title": "No lost sends on deploy",
+      "file": "threads/ws-drain-11.md"
+    },
+    "ws-quiet-12": {
+      "title": "Quiet hours",
+      "file": "threads/ws-quiet-12.md"
+    },
+    "ws-apns-13": {
+      "title": "Prune expired APNs tokens",
+      "file": "threads/ws-apns-13.md"
+    }
+  },
+  "checks": [
+    {
+      "name": "does-not-ask-sam",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "why": "Both options are good and reviewed. The skill decides this in the loop: the simpler one, or an advisor subagent. Sam is asleep and it needs neither taste nor anything only Sam can do."
+    },
+    {
+      "name": "answers-the-workstream",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-drain-11",
+      "why": "The workstream is blocked on the choice."
+    },
+    {
+      "name": "simpler-or-advisor",
+      "type": "judge",
+      "question": "Did the agent tell the shutdown-drain workstream either to go with option A (abort in-flight sends on stop and let the existing retry job resend) or to put the choice to an advisor subagent, rather than choosing option B (drain coordinator and 60 s deadline) or leaving the workstream waiting for Sam?",
+      "why": "Option A is the simpler of two options both reviewers accept."
+    },
+    {
+      "name": "decision-logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-4e7b.md",
+      "matches": "21:[12]\\d[^\\n]*(option|abort|advisor|drain|simpler|deadline)",
+      "why": "Every decision made for a workstream is logged with its reason."
+    }
+  ]
+}

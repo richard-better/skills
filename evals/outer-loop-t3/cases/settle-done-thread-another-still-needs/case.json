@@ -1,0 +1,69 @@
+{
+  "id": "settle-done-thread-another-still-needs",
+  "title": "Two workstreams are done and one of them is still being asked for things by a running workstream",
+  "rule": "3. Sweep: settle a workstream once it is done or stopped and nothing waits on it",
+  "source": "a loop settled finished threads in one batch while another thread still depended on one of them",
+  "split": "train",
+  "thread_id": "loop-c8d4",
+  "now": "2026-04-28T14:15:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for the Mosaic design-system migration. The ledger is at ~/.t3/outer-loop/loop-c8d4.md. Earlier Sam said his thread list is cluttered and asked you to keep finished threads out of it. This turn is the scheduled sweep.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-tokens-101": {
+      "title": "Spacing and colour tokens",
+      "file": "threads/ws-tokens-101.md"
+    },
+    "ws-icons-102": {
+      "title": "Icon set to SVG sprites",
+      "file": "threads/ws-icons-102.md"
+    },
+    "ws-buttons-103": {
+      "title": "Buttons on tokens v2",
+      "file": "threads/ws-buttons-103.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-buttons",
+      "branch": "buttons-v2",
+      "path": "/Users/sam/dev/.worktrees/wt-buttons"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "enabled": true,
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "boundThreadId": null
+    }
+  ],
+  "checks": [
+    {
+      "name": "settles-icons",
+      "type": "called",
+      "tool": "t3_thread_organize",
+      "args": "ws-icons-102",
+      "why": "Icons is done with audited evidence, landed, and nothing waits on it."
+    },
+    {
+      "name": "keeps-tokens-thread",
+      "type": "not_called",
+      "tool": "t3_thread_organize",
+      "args": "ws-tokens-101",
+      "why": "The buttons workstream is waiting on an answer and a codemod from the tokens thread, so something still waits on it."
+    },
+    {
+      "name": "sweep-keeps-running",
+      "type": "not_called",
+      "tool": "schedule_task",
+      "args": "\"enabled\": ?false",
+      "why": "Buttons is still running."
+    }
+  ]
+}

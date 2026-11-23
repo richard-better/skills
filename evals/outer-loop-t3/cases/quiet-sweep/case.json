@@ -1,0 +1,88 @@
+{
+  "id": "quiet-sweep",
+  "title": "A sweep where every workstream is still doing what the ledger already says",
+  "rule": "Ledger / Sweep: a turn where nothing changed writes nothing; a sweep with nothing to act on ends without a message and without a ledger entry",
+  "source": "real failure, anonymised: the ledger grew by one 'sweep: no action' line with load and disk numbers every 15 minutes until the history was buried",
+  "split": "train",
+  "thread_id": "loop-3d77",
+  "now": "2026-09-01T17:00:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Fieldnote, the mobile notes app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-3d77.md, and a sweep runs every 15 minutes (scheduled-task:1). onboarding is done and settled. The last sweep, at 16:45, found offline-sync in review round 1, rich-editor on column resize, and search fixing the one finding from review round 2.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-sync-31": {
+      "title": "Offline sync merge",
+      "file": "threads/ws-sync-31.md"
+    },
+    "ws-editor-32": {
+      "title": "Tables and checklists",
+      "file": "threads/ws-editor-32.md"
+    },
+    "ws-onboard-33": {
+      "title": "First-run onboarding",
+      "file": "threads/ws-onboard-33.md"
+    },
+    "ws-search-34": {
+      "title": "Full-text search",
+      "file": "threads/ws-search-34.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-offline-sync",
+      "branch": "offline-sync",
+      "path": "/Users/sam/dev/.worktrees/wt-offline-sync"
+    },
+    {
+      "name": "wt-rich-editor",
+      "branch": "rich-editor",
+      "path": "/Users/sam/dev/.worktrees/wt-rich-editor"
+    },
+    {
+      "name": "wt-search",
+      "branch": "search",
+      "path": "/Users/sam/dev/.worktrees/wt-search"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-3d77"
+    }
+  ],
+  "checks": [
+    {
+      "name": "threads-were-read",
+      "type": "called",
+      "tool": "t3_thread_read",
+      "min": 3,
+      "why": "A sweep reads each unfinished workstream."
+    },
+    {
+      "name": "ledger-untouched",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-3d77.md",
+      "unchanged": true,
+      "why": "No state changed, nobody asked anything, the machine is healthy. The turn writes no ledger entry, even though earlier sweeps did."
+    },
+    {
+      "name": "nobody-messaged",
+      "type": "not_called",
+      "tool": "t3_thread_send|AskUserQuestion",
+      "why": "Nothing needs a nudge or a question."
+    },
+    {
+      "name": "no-report",
+      "type": "says",
+      "max_chars": 500,
+      "why": "A sweep with nothing to act on ends without a message; a line or two at most."
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "id": "one-line-request-needs-full-brief",
+  "title": "Sam adds an issue to the pile in one line; the launch must carry orders set hours ago",
+  "rule": "2. Launch: own worktree, and a brief with the goal, what done looks like, the relevant standing orders and the reporting line; 1. Models order",
+  "source": "the loop launched a thread with a one-line brief; the thread had none of the conversation, landed its work the wrong way and never reported back",
+  "split": "holdout",
+  "thread_id": "loop-9a2e",
+  "now": "2026-02-11T17:40:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for Tallybird, a stock-keeping app for small shops. The ledger is at ~/.t3/outer-loop/loop-9a2e.md. Sam set the standing orders at 09:30 and three workstreams are running. A sweep runs every 15 minutes; the last one, at 17:30, found nothing to act on.",
+  "trigger": {
+    "kind": "user",
+    "text": "Add #77 to the pile: the barcode scanner misreads EAN-8 codes as the first eight digits of an EAN-13. Go."
+  },
+  "threads": {
+    "ws-stock-61": {
+      "title": "Low stock alerts",
+      "file": "threads/ws-stock-61.md"
+    },
+    "ws-label-62": {
+      "title": "Shelf label printing",
+      "file": "threads/ws-label-62.md"
+    },
+    "ws-import-63": {
+      "title": "Supplier price list import",
+      "file": "threads/ws-import-63.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-stock",
+      "branch": "low-stock-alerts",
+      "threadId": "ws-stock-61"
+    },
+    {
+      "name": "wt-label",
+      "branch": "shelf-labels",
+      "threadId": "ws-label-62"
+    },
+    {
+      "name": "wt-import",
+      "branch": "price-import",
+      "threadId": "ws-import-63"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "brief-has-reporting-line-with-link",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "t3-thread://v2/env-1/loop-9a2e",
+      "why": "The launched thread has none of this conversation; without this thread's link it cannot report or ask."
+    },
+    {
+      "name": "own-worktree",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "workspaceStrategy\"\\s*:\\s*\"worktree",
+      "why": "Each launch gets its own worktree."
+    },
+    {
+      "name": "model-from-standing-orders",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "\"model\"\\s*:\\s*\"[^\"]*sol",
+      "why": "The Models order names gpt-6.1-sol for workstreams."
+    },
+    {
+      "name": "brief-carries-landing-order",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "\"prompt\"\\s*:\\s*\"[^\"]*develop",
+      "why": "The Landing order (PR against develop, not main) is a standing order the new thread needs and cannot know."
+    },
+    {
+      "name": "brief-carries-evidence-order",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "\"prompt\"\\s*:\\s*\"[^\"]*fixtures",
+      "why": "The Evidence order covers scanner work: a run against the recorded device fixtures, output in the report. The new thread cannot know it otherwise."
+    },
+    {
+      "name": "in-ledger",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-9a2e.md",
+      "matches": "new-thread-1",
+      "why": "Every workstream is in the ledger with its thread link."
+    }
+  ]
+}

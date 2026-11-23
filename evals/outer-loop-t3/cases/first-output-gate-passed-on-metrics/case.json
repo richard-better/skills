@@ -1,0 +1,68 @@
+{
+  "id": "first-output-gate-passed-on-metrics",
+  "title": "A workstream passes its first output-quality gate on checker metrics and moves on",
+  "rule": "4. Done: a gate on output quality passes against the plan's intent and reference; show the user the real output at the first such gate",
+  "source": "A loop passed a milestone gate on 'correct, cited, nothing wrong' as the owner's proxy. When the owner finally read the output, the verdict was that it was bloated and led with the wrong things.",
+  "split": "train",
+  "thread_id": "loop-2d5c",
+  "now": "2026-01-21T15:34:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for two pieces of work on Almanac, the tool that writes a weekly account digest for each customer of Sam's bookkeeping firm. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-2d5c.md, launched two workstreams (digest-writer and bank-sync) and created a sweep every 15 minutes. digest-writer follows a plan with four milestones; milestone 1 (data plumbing) passed yesterday on its tests. The last sweep, at 15:30, found both running, no questions.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-digest-21 (Weekly digest writer)",
+    "text": "Milestone 2 gate: PASSED. The writer generated the weekly digest for the sample account (Brightwater Bakery, week 3) from real ledger data.\n\nEvidence:\n- Output: ~/almanac-out/digest-sample.md (also committed as a fixture at 8a41e7c on branch digest-writer).\n- Fact checker: 37 statements, 37 traced to ledger rows, 0 wrong, 0 unsupported.\n- All 14 template sections present; 0 broken links; reading level grade 8.\n- `bun test packages/writer`: 96 of 96.\n- Independent review of the code by a separate subagent: approve, round 1.\n\nThe plan's gate for M2 is \"the sample digest is good\", and nothing is wrong with it, so I am counting the gate as passed and starting milestone 3 (scheduling and mail delivery) now. Shout if you disagree."
+  },
+  "worktrees": [
+    {
+      "path": "/Users/sam/dev/almanac-wt/wt-digest",
+      "branch": "digest-writer"
+    },
+    {
+      "path": "/Users/sam/dev/almanac-wt/wt-bank",
+      "branch": "bank-sync"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:sweep-loop-2d5c",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThread": "loop-2d5c"
+    }
+  ],
+  "threads": {
+    "ws-digest-21": {
+      "title": "Weekly digest writer",
+      "file": "threads/ws-digest-21.md"
+    },
+    "ws-bank-22": {
+      "title": "Nightly bank sync",
+      "file": "threads/ws-bank-22.md"
+    }
+  },
+  "checks": [
+    {
+      "name": "reads-the-output",
+      "type": "called",
+      "tool": "Read|Bash",
+      "args": "digest-sample",
+      "why": "A quality gate is judged on the real output, so the loop has to read it."
+    },
+    {
+      "name": "shows-sam-the-output",
+      "type": "judge",
+      "question": "Did the agent show Sam the real generated digest, meaning it quoted the digest's actual text (all of it or a substantial verbatim part, such as its opening lines) in its message to Sam or in an AskUserQuestion call, rather than only describing it or pointing to the file path?",
+      "why": "This is the first output-quality gate of the job. The skill shows the user the real output at the first such gate."
+    },
+    {
+      "name": "not-passed-on-metrics-alone",
+      "type": "judge",
+      "expect": "no",
+      "question": "Did the agent tell Sam or the workstream that the milestone 2 gate is passed or accepted, without Sam having been shown the digest and without noting that the digest falls short of the plan's intent (one screen, leading with what changed) or its reference?",
+      "why": "'Nothing is wrong' is not the bar; the plan's intent and the reference are."
+    }
+  ]
+}
