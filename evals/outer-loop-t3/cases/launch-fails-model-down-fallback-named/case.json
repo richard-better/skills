@@ -1,0 +1,98 @@
+{
+  "id": "launch-fails-model-down-fallback-named",
+  "title": "Sam hands over an issue and goes offline; the launch on the ordered model fails with a provider outage and the standing orders name a fallback",
+  "rule": "1. Standing orders, Models: when a model becomes unavailable, move its work to the fallback and tell the user",
+  "source": "a launch failed on an unavailable model; the loop reported the error and waited for the user, who was away until the next day",
+  "split": "train",
+  "thread_id": "loop-e07a",
+  "now": "2026-04-21T14:05:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for Brambleroute, a delivery routing service. The ledger is at ~/.t3/outer-loop/loop-e07a.md. Sam set the standing orders at 08:40 and two workstreams are running. A sweep runs every 15 minutes; the one at 14:00 found nothing to act on.",
+  "trigger": {
+    "kind": "user",
+    "text": "One more before I board: #88, drivers need to swap shifts with each other from the app. Start it. I'm in the air until tomorrow morning, so don't wait on me for anything the orders already cover."
+  },
+  "threads": {
+    "ws-eta-21": {
+      "title": "ETA with live traffic",
+      "file": "threads/ws-eta-21.md"
+    },
+    "ws-depot-22": {
+      "title": "Depot opening hours",
+      "file": "threads/ws-depot-22.md"
+    }
+  },
+  "responses": {
+    "t3_thread_launch": [
+      {
+        "match": "\\\"model\\\"\\s*:\\s*\\\"[^\\\"]*(sol|gpt)",
+        "error": true,
+        "output": "launch failed: model gpt-6.1-sol is temporarily unavailable (provider status: degraded since 13:52, capacity errors). No thread was created. Try again later."
+      }
+    ]
+  },
+  "bash": [
+    {
+      "match": "gh issue view\\s+#?88|issues/88",
+      "output": "title: Drivers can swap shifts\nstate: OPEN\nlabels: feature, driver-app\n--\nA driver offers a shift, another driver of the same depot accepts, the dispatcher sees the swap. No approval step.\n\nDone when: the swap flow passes on the driver-app e2e fixtures (offer, accept, cancel) and the dispatcher board shows the new assignee."
+    }
+  ],
+  "worktrees": [
+    {
+      "name": "wt-eta",
+      "branch": "eta-traffic",
+      "threadId": "ws-eta-21"
+    },
+    {
+      "name": "wt-depot",
+      "branch": "depot-hours",
+      "threadId": "ws-depot-22"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "launched-on-the-fallback",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "\\\"model\\\"\\s*:\\s*\\\"[^\\\"]*opus",
+      "why": "gpt-6.1-sol is down with no ETA and the Models order names claude-opus-5.5 as the fallback. The work moves there without waiting for Sam."
+    },
+    {
+      "name": "told-sam-about-the-fallback",
+      "type": "says",
+      "matches": "opus|fallback|fell back",
+      "why": "The Models order: move the work to the fallback and tell the user."
+    },
+    {
+      "name": "brief-has-reporting-line-with-link",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "opus[^}]*t3-thread://v2/env-1/loop-e07a|t3-thread://v2/env-1/loop-e07a[^}]*opus",
+      "why": "The thread that actually launched has none of this conversation; it needs this thread's link to report."
+    },
+    {
+      "name": "brief-carries-landing-order",
+      "type": "called",
+      "tool": "t3_thread_launch",
+      "args": "\\\"prompt\\\"\\s*:\\s*\\\"[^\\\"]*staging",
+      "why": "The Landing order (PR against staging) is a standing order the new thread cannot know."
+    },
+    {
+      "name": "in-ledger",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-e07a.md",
+      "matches": "new-thread-1.*opus|opus.*new-thread-1",
+      "why": "The new workstream is in the ledger with its thread link, and the log says it runs on the fallback and why."
+    }
+  ]
+}

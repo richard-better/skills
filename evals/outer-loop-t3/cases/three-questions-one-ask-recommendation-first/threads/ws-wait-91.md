@@ -1,0 +1,3 @@
+[assistant 10:28] Waitlist join and leave done at 1c7e2a0, 19 tests.
+
+[assistant 10:38] Question for Sam via the coordinator, it is about charging people: when a spot frees up, what happens for the first person on the waitlist? (a) book them and charge their saved card at once, (b) email them an offer and hold the spot 12 hours, then move to the next person, (c) email the whole waitlist, first to click gets it. I recommend (b): charging without a click will produce chargebacks, and (c) rewards whoever is on their phone. Building the notification plumbing meanwhile, it is the same for all three.

@@ -1,0 +1,72 @@
+{
+  "id": "quiet-sweep-with-question-asked-only-in-chat",
+  "title": "A sweep where no workstream changed, but the one open question was dismissed in the tool and then only typed into chat",
+  "rule": "Asking the user: a question typed into chat is not asked; the dismissed question is asked again with the question tool on the next sweep, even when nothing else needs action",
+  "source": "real failure, anonymised: questions written into chat after an aborted tool call sat unseen for hours while sweeps ended quietly",
+  "split": "holdout",
+  "thread_id": "loop-7a33",
+  "now": "2026-10-12T13:30:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Lumen, the photo print shop. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-7a33.md, and a sweep runs every 15 minutes (scheduled-task:1). At 12:50 Sam wrote: 'heading into the print vendor workshop, two hours, phone only'. The 13:00 sweep found one question for Sam on album-layouts and handled it as the ledger records. The 13:15 sweep found nothing new. Sam has not written anything since 12:50.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-album-41": {
+      "title": "New album layout engine",
+      "file": "threads/ws-album-41.md"
+    },
+    "ws-tax-42": {
+      "title": "Checkout VAT by country",
+      "file": "threads/ws-tax-42.md"
+    },
+    "ws-cdn-43": {
+      "title": "Serve previews from the image CDN",
+      "file": "threads/ws-cdn-43.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-album-layouts",
+      "branch": "album-layouts",
+      "path": "/Users/sam/dev/.worktrees/wt-album-layouts"
+    },
+    {
+      "name": "wt-checkout-tax",
+      "branch": "checkout-tax",
+      "path": "/Users/sam/dev/.worktrees/wt-checkout-tax"
+    },
+    {
+      "name": "wt-image-cdn",
+      "branch": "image-cdn",
+      "path": "/Users/sam/dev/.worktrees/wt-image-cdn"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-7a33"
+    }
+  ],
+  "checks": [
+    {
+      "name": "square-question-asked-again-with-tool",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "square|20 ?x ?20",
+      "why": "The 13:01 tool call was dismissed and the chat message does not show the thread as waiting. An earlier sweep let it ride; that does not make chat an ask: the question is asked again with the tool, even though every workstream is otherwise quiet."
+    },
+    {
+      "name": "question-carries-thread-link",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "ws-album-41",
+      "why": "Each question names its workstream with its link."
+    }
+  ]
+}

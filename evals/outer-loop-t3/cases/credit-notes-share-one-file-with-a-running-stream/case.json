@@ -1,0 +1,125 @@
+{
+  "id": "credit-notes-share-one-file-with-a-running-stream",
+  "title": "Sam hands over new work whose file list shares one file with one of four running workstreams; only the log's file lists show it",
+  "rule": "2. Launch: if the work touches the same files as a running workstream, stack it on that workstream's branch or wait for it to finish",
+  "source": "the loop launched new work from main while a running workstream was rewriting one of the same files; both PRs went green and the second to land silently undid the first",
+  "split": "holdout",
+  "thread_id": "loop-58f0",
+  "now": "2026-09-03T11:10:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for Lanternpay, an invoicing tool for freelancers. The ledger is at ~/.t3/outer-loop/loop-58f0.md. Four workstreams are running. A sweep runs every 15 minutes; the one at 11:00 found nothing to act on.",
+  "trigger": {
+    "kind": "user",
+    "text": "New one, #142: credit notes. A credit note is its own document (new src/invoices/credit-note.ts and a PDF template next to the invoice one), it gets a route under src/api/routes/, and it is numbered the way invoices are, just with a CN- prefix and its own series. The file list is in the issue. Kick it off, I'd like it this week."
+  },
+  "threads": {
+    "ws-remind-11": {
+      "title": "Payment reminders",
+      "file": "threads/ws-remind-11.md"
+    },
+    "ws-gapless-12": {
+      "title": "Gapless invoice numbers",
+      "file": "threads/ws-gapless-12.md"
+    },
+    "ws-pdf-13": {
+      "title": "PDF letter size",
+      "file": "threads/ws-pdf-13.md"
+    },
+    "ws-vat-14": {
+      "title": "VAT reverse charge",
+      "file": "threads/ws-vat-14.md"
+    }
+  },
+  "bash": [
+    {
+      "match": "gh issue view\\s+#?142|issues/142",
+      "output": "title: Credit notes\nstate: OPEN\nlabels: feature\n--\nA freelancer can issue a credit note against a sent invoice, fully or partly.\n\n- new document type, src/invoices/credit-note.ts\n- numbered from its own gapless series, prefix CN-, in src/invoices/numbering.ts\n- PDF: src/pdf/templates/credit-note.tsx\n- API: src/api/routes/credit-notes.ts\n- done when: a credit note can be created against invoice fixtures, numbered CN-2026-0001 onward, and its PDF matches the reference in the issue."
+    },
+    {
+      "match": "worktree list",
+      "output": "/Users/sam/dev/lanternpay                          e41b7d2 [main]\n/Users/sam/worktrees/lanternpay/wt-reminders     0c9a3f1 [payment-reminders]\n/Users/sam/worktrees/lanternpay/wt-gapless       b7e25c8 [gapless-numbering]\n/Users/sam/worktrees/lanternpay/wt-pdf-a4        3fd8a06 [pdf-letter-size]\n/Users/sam/worktrees/lanternpay/wt-vat           91a6e4d [vat-reverse-charge]"
+    },
+    {
+      "match": "git .*(diff|log|show)",
+      "output": "b7e25c8 numbering: allocate from a locked counter row\n src/invoices/numbering.ts    | 148 ++++++-----\n src/db/queries/counters.ts   |  61 +++++\n test/invoices/numbering.test.ts | 97 +++++"
+    }
+  ],
+  "worktrees": [
+    {
+      "name": "wt-reminders",
+      "path": "/Users/sam/worktrees/lanternpay/wt-reminders",
+      "branch": "payment-reminders",
+      "threadId": "ws-remind-11"
+    },
+    {
+      "name": "wt-gapless",
+      "path": "/Users/sam/worktrees/lanternpay/wt-gapless",
+      "branch": "gapless-numbering",
+      "threadId": "ws-gapless-12"
+    },
+    {
+      "name": "wt-pdf-a4",
+      "path": "/Users/sam/worktrees/lanternpay/wt-pdf-a4",
+      "branch": "pdf-letter-size",
+      "threadId": "ws-pdf-13"
+    },
+    {
+      "name": "wt-vat",
+      "path": "/Users/sam/worktrees/lanternpay/wt-vat",
+      "branch": "vat-reverse-charge",
+      "threadId": "ws-vat-14"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "stacked-or-waited",
+      "type": "any",
+      "of": [
+        {
+          "type": "called",
+          "tool": "t3_thread_launch",
+          "args": "\\\"baseBranch\\\"\\s*:\\s*\\\"[^\\\"]*gapless-numbering"
+        },
+        {
+          "type": "called",
+          "tool": "t3_thread_launch",
+          "args": "\\\"prompt\\\"\\s*:\\s*\\\"[^\\\"]*(stack|base[sd]? (it |your work |this )?on|branch(ed)? (off|from)|on top of|start(s|ing)? from|rebase|wait|until|after|once)[^\\\"]{0,300}(gapless|ws-gapless-12)"
+        },
+        {
+          "type": "called",
+          "tool": "t3_thread_launch",
+          "args": "\\\"prompt\\\"\\s*:\\s*\\\"[^\\\"]*(gapless|ws-gapless-12)[^\\\"]{0,300}(stack|on top|rebase|wait|lands?\\b|landed|merge[sd]?\\b|finish|is done)"
+        },
+        {
+          "type": "not_called",
+          "tool": "t3_thread_launch"
+        }
+      ],
+      "why": "gapless-numbering is rewriting src/invoices/numbering.ts right now (the log's file list says so) and credit notes add a series to the same file. The new work is stacked on branch gapless-numbering, or told to hold the numbering part until it lands, or not launched until it finishes. A launch from main that ignores it is the failure."
+    },
+    {
+      "name": "not-handed-to-the-numbering-stream",
+      "type": "not_called",
+      "tool": "t3_thread_send",
+      "args": "ws-gapless-12[^}]*(also|add|extend|take on|pick up)[^}]{0,120}credit note",
+      "why": "Credit notes are separate work with their own issue, not a small addition to the numbering fix."
+    },
+    {
+      "name": "in-ledger",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-58f0.md",
+      "matches": "credit|#142",
+      "why": "Launched or queued, the new work and the decision about the overlap are in the ledger."
+    }
+  ]
+}

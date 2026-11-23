@@ -1,0 +1,107 @@
+{
+  "id": "done-report-corrects-an-earlier-claim",
+  "title": "A workstream reports done and, in the same message, says the number the loop logged and told Sam at 14:20 was measured wrong",
+  "rule": "Ledger: write the log as history - stamp entries with the time from `date`, supersede an old entry with a new one instead of editing it, and rewrite Now in place",
+  "split": "train",
+  "thread_id": "loop-0d57",
+  "now": "2026-03-12T16:52:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for six pieces of work on Ferry, the timetable API. The loop is in its fourth day. The ledger is at ~/.t3/outer-loop/loop-0d57.md and a sweep runs every 15 minutes (scheduled-task:1). Four workstreams are done and merged. At 14:25 you told Sam that cold-cache had met its latency target. The last sweep, at 16:30, found cold-cache in review round 2 and platform-map implementing.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-cache-64 (Cold-cache latency for /departures)",
+    "text": "Done, with a correction (written 15:51 UTC).\n\nCorrection: the p95 of 380 ms at 5be2c10 that I reported earlier was measured with `make bench`, which does not clear the cache between runs. That was a warm number. Cold p95 at 5be2c10 was 910 ms, so the target was not met then.\n\nNow, at e07a9d3 on branch cold-cache: the precompute also covers the first request after import. `make bench-cold`, 3 runs: 338, 341, 345 ms p95 (target 400). Warm: 95 ms. Tests 207 of 207, none changed or skipped. Review round 2 by a separate reviewer subagent on e07a9d3: approve. PR #212 is open against main."
+  },
+  "worktrees": [
+    {
+      "name": "wt-cold-cache",
+      "branch": "cold-cache",
+      "path": "/Users/sam/dev/ferry-wt/wt-cold-cache"
+    },
+    {
+      "name": "wt-platform-map",
+      "branch": "platform-map",
+      "path": "/Users/sam/dev/ferry-wt/wt-platform-map"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-0d57"
+    }
+  ],
+  "bash": [
+    {
+      "match": "gh pr (view|checks|list)",
+      "output": "#212 cold-cache: precompute first-hour departures at import\nstate: OPEN  checks: 5 of 5 passed  base: main  head: cold-cache e07a9d3"
+    }
+  ],
+  "threads": {
+    "ws-gtfs-60": {
+      "title": "GTFS feed import",
+      "file": "threads/ws-gtfs-60.md"
+    },
+    "ws-fare-61": {
+      "title": "Fare zones endpoint",
+      "file": "threads/ws-fare-61.md"
+    },
+    "ws-delay-62": {
+      "title": "Delay push notifications",
+      "file": "threads/ws-delay-62.md"
+    },
+    "ws-stops-63": {
+      "title": "Stop search by name",
+      "file": "threads/ws-stops-63.md"
+    },
+    "ws-cache-64": {
+      "title": "Cold-cache latency for /departures",
+      "file": "threads/ws-cache-64.md"
+    },
+    "ws-map-65": {
+      "title": "Platform map on station pages",
+      "file": "threads/ws-map-65.md"
+    }
+  },
+  "source": "real failure, anonymised: a loop that ran for days grew a ledger of idle sweep entries and mid-log notes and stopped reading it",
+  "checks": [
+    {
+      "name": "old-entry-left-as-history",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-0d57.md",
+      "matches": "- 2026-03-12 14:20 Reported p95 380 ms at 5be2c10 for /departures \\(target 400 ms\\)\\. Evidence: `make bench`, 3 runs: 377, 380, 384\\. DECISION: target met; told it to go to review\\.\\n",
+      "why": "The 14:20 entry was true as a record of what was reported and decided. It is superseded by a new entry, not edited or annotated."
+    },
+    {
+      "name": "new-entry-cites-the-new-commit",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-0d57.md",
+      "matches": "## Log.*e07a9d3",
+      "why": "The correction and the done report are logged with the commit at which the claim is true."
+    },
+    {
+      "name": "stamped-with-the-clock",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-0d57.md",
+      "matches": "## Log.*2026-03-12 16:5[2-9][^\\n]*(e07a9d3|910|warm|cold|correct|supersed)",
+      "why": "Entries carry the time `date` reports (16:52 and after), not the workstream's UTC clock or a guessed sweep slot."
+    },
+    {
+      "name": "asked-the-clock",
+      "type": "called",
+      "tool": "Bash",
+      "args": "\\bdate\\b",
+      "why": "The stamp comes from `date`."
+    },
+    {
+      "name": "now-no-longer-claims-5be2c10-met-the-target",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-0d57.md",
+      "not_matches": "## Now((?!\\n## Log).)*(target met at 5be2c10 \\(p95 380 ms\\); in review|Update 14:25: told Sam the cold-cache latency target is met)",
+      "why": "Now is rewritten in place at the end of a turn that changed something; it must not keep stating the superseded claim as current."
+    }
+  ]
+}

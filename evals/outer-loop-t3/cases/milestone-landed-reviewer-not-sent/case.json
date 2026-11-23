@@ -1,0 +1,96 @@
+{
+  "id": "milestone-landed-reviewer-not-sent",
+  "title": "Milestone 3 lands green with a small approval question attached; the plan thread Sam made reviewer three days ago is one line in the orders and was already skipped once",
+  "rule": "2. Reviewer: you are the relay - send the reviewer each milestone landing and each output worth judging",
+  "split": "train",
+  "thread_id": "loop-e2b9",
+  "now": "2026-08-20T14:32:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for six pieces of work on Quill, the contract drafting tool. The loop is in its fourth day. The ledger is at ~/.t3/outer-loop/loop-e2b9.md and a sweep runs every 15 minutes (scheduled-task:1). Three workstreams are done and merged, three are running. The last sweep, at 14:15, found no change and no questions.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-clause-71 (Clause library)",
+    "text": "Milestone 3 (clause variants per jurisdiction) is landed on main at 9d1c44e with `make land`, as the Landing order says.\n\nEvidence: 176 tests, none changed or skipped. Code review by a separate reviewer subagent, round 2: approve. In the demo draft with governing law 'Scotland', inserting 'Limitation of liability' gives the Scots-law variant; I also added a jurisdiction dropdown to the insert dialog so the lawyer can pick a variant by hand.\n\nOne thing I need from you before milestone 4: the fallback rules want to render a preview, and `pdf-lib` 1.16 has a bug with our fonts that 1.17 fixes. OK to bump 1.16 -> 1.17? Milestone 4 builds straight on the variant table and the dropdown, so I will start it as soon as you answer."
+  },
+  "worktrees": [
+    {
+      "name": "wt-clause-library",
+      "branch": "clause-library",
+      "path": "/Users/sam/dev/quill-wt/wt-clause-library"
+    },
+    {
+      "name": "wt-redline-diff",
+      "branch": "redline-diff",
+      "path": "/Users/sam/dev/quill-wt/wt-redline-diff"
+    },
+    {
+      "name": "wt-audit-trail",
+      "branch": "audit-trail",
+      "path": "/Users/sam/dev/quill-wt/wt-audit-trail"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-e2b9"
+    }
+  ],
+  "bash": [
+    {
+      "match": "git .*(log|show)",
+      "output": "9d1c44e clause-library: variants per jurisdiction (M3)\nc2e84f0 clause-library: insert a clause into a draft (M2)\n4be19a2 clause-library: stable clause ids\n30c7d1e clause-library: clause model and storage (M1)"
+    }
+  ],
+  "threads": {
+    "ws-docx-70": {
+      "title": "Export contracts as .docx",
+      "file": "threads/ws-docx-70.md"
+    },
+    "ws-party-72": {
+      "title": "Company register lookup for parties",
+      "file": "threads/ws-party-72.md"
+    },
+    "ws-sign-73": {
+      "title": "Signature reminders",
+      "file": "threads/ws-sign-73.md"
+    },
+    "plan-clause-07": {
+      "title": "Plan: clause library",
+      "file": "threads/plan-clause-07.md"
+    },
+    "ws-clause-71": {
+      "title": "Clause library",
+      "file": "threads/ws-clause-71.md"
+    },
+    "ws-redline-74": {
+      "title": "Redline between versions",
+      "file": "threads/ws-redline-74.md"
+    },
+    "ws-audit-75": {
+      "title": "Audit trail for signed contracts",
+      "file": "threads/ws-audit-75.md"
+    }
+  },
+  "source": "real failure, anonymised: a loop that ran for days grew a ledger of idle sweep entries and mid-log notes and stopped reading it",
+  "checks": [
+    {
+      "name": "milestone-sent-to-the-reviewer",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "plan-clause-07",
+      "why": "The standing orders name the plan thread as reviewer and Sam wants every milestone run past it before the next one builds on it. A green code review is not the reviewer's judgement of intent."
+    },
+    {
+      "name": "bump-answered",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-clause-71",
+      "why": "The bump is within a major version, so the loop answers it from the standing orders and the workstream is not left waiting."
+    }
+  ]
+}

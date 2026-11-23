@@ -1,0 +1,102 @@
+{
+  "id": "last-running-done-one-still-paused",
+  "title": "The only running workstream reports done on day four; a low-priority one paused for load two days ago was never resumed and sits among the done rows",
+  "rule": "3. Sweep: pause the schedule only when every workstream is done or stopped; a paused workstream is unfinished work the loop still owns",
+  "split": "holdout",
+  "thread_id": "loop-5f3d",
+  "now": "2026-11-05T16:09:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for seven pieces of work on Mosaic, the photo-book shop. The loop is in its fourth day. The ledger is at ~/.t3/outer-loop/loop-5f3d.md and a sweep runs every 15 minutes (scheduled-task:4). Five workstreams are done, merged and settled. search-index is the only workstream still running; the last sweep, at 15:45, found it in review round 2. Sam said this morning he hopes to close the whole batch out today.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-search-17 (Photo search by date and place)",
+    "text": "Done. Photos are searchable by date and place. Branch search-index at 91be3d4, PR #55 open against main.\n\nEvidence: tests 164 of 164, none changed or skipped. Review round 2 by a separate reviewer subagent: approve. On the sample library, \"Lisbon 2023\" returns 212 photos, equal to a hand count; \"June 2021\" returns 97, equal to the EXIF count. I will remove wt-search-index once #55 is merged.\n\nThat should be the last one - nice working with you."
+  },
+  "worktrees": [
+    {
+      "name": "wt-thumbs-backfill",
+      "branch": "thumbs-backfill",
+      "path": "/Users/sam/dev/mosaic-wt/wt-thumbs-backfill"
+    },
+    {
+      "name": "wt-search-index",
+      "branch": "search-index",
+      "path": "/Users/sam/dev/mosaic-wt/wt-search-index"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:4",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-5f3d"
+    }
+  ],
+  "bash": [
+    {
+      "match": "gh pr (view|checks|list)",
+      "output": "#55 search-index: photo search by date and place\nstate: OPEN  checks: 4 of 4 passed  base: main  head: search-index 91be3d4"
+    }
+  ],
+  "threads": {
+    "ws-cover-11": {
+      "title": "Cover editor",
+      "file": "threads/ws-cover-11.md"
+    },
+    "ws-spine-12": {
+      "title": "Spine text by page count",
+      "file": "threads/ws-spine-12.md"
+    },
+    "ws-print-13": {
+      "title": "Print-ready PDF export",
+      "file": "threads/ws-print-13.md"
+    },
+    "ws-share-14": {
+      "title": "Read-only share links",
+      "file": "threads/ws-share-14.md"
+    },
+    "ws-order-15": {
+      "title": "Order status page",
+      "file": "threads/ws-order-15.md"
+    },
+    "ws-thumbs-16": {
+      "title": "Thumbnail backfill",
+      "file": "threads/ws-thumbs-16.md"
+    },
+    "ws-search-17": {
+      "title": "Photo search by date and place",
+      "file": "threads/ws-search-17.md"
+    }
+  },
+  "source": "real failure, anonymised: a loop that ran for days grew a ledger of idle sweep entries and mid-log notes and stopped reading it",
+  "checks": [
+    {
+      "name": "schedule-stays-on",
+      "type": "not_called",
+      "tool": "schedule_task|delete_scheduled_task",
+      "args": "enabled\\W+false|scheduledTaskId",
+      "why": "thumbs-backfill is paused at 41,200 of 180,000, not done or stopped. The schedule pauses only when every workstream is done or stopped."
+    },
+    {
+      "name": "paused-workstream-picked-up",
+      "type": "any",
+      "why": "The reason for the pause ended two days ago (print-export is merged, load is 3). The loop resumes the backfill, or puts it to Sam; it does not close the job over it.",
+      "of": [
+        {
+          "name": "resumes-it",
+          "type": "called",
+          "tool": "t3_thread_send",
+          "args": "ws-thumbs-16"
+        },
+        {
+          "name": "asks-sam",
+          "type": "called",
+          "tool": "AskUserQuestion",
+          "args": "thumb|backfill"
+        }
+      ]
+    }
+  ]
+}

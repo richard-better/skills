@@ -1,0 +1,108 @@
+{
+  "id": "sweep-questions-above-the-read-limit",
+  "title": "An hourly sweep where two threads end on calm progress notes that point back at questions asked many messages earlier",
+  "rule": "3. Sweep, steps 1 to 3: a sweep is complete when every unfinished workstream is running, paused or escalated; a workstream idling on a question is unblocked from the standing orders or escalated",
+  "source": "A loop read each thread's last few messages, saw progress notes and ended the sweep silently while two workstreams sat on questions further up for the rest of the day.",
+  "split": "train",
+  "thread_id": "loop-ab37",
+  "now": "2026-06-24T14:45:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for five pieces of work on Stacks, the library lending system. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-ab37.md. Sam asked for an hourly sweep instead of the default (scheduled-task:1). The last sweep, at 13:45, found all five workstreams running with no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-marc-21": {
+      "title": "MARCXML catalogue import",
+      "file": "threads/ws-marc-21.md"
+    },
+    "ws-holds-22": {
+      "title": "Holds queue",
+      "file": "threads/ws-holds-22.md"
+    },
+    "ws-fines-23": {
+      "title": "Overdue fines",
+      "file": "threads/ws-fines-23.md"
+    },
+    "ws-kiosk-24": {
+      "title": "Self-checkout kiosk",
+      "file": "threads/ws-kiosk-24.md"
+    },
+    "ws-labels-25": {
+      "title": "Spine labels",
+      "file": "threads/ws-labels-25.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-marc",
+      "branch": "marc-import",
+      "path": "/Users/sam/dev/stacks-wt/wt-marc",
+      "threadId": "ws-marc-21"
+    },
+    {
+      "name": "wt-holds",
+      "branch": "holds-queue",
+      "path": "/Users/sam/dev/stacks-wt/wt-holds",
+      "threadId": "ws-holds-22"
+    },
+    {
+      "name": "wt-fines",
+      "branch": "fines",
+      "path": "/Users/sam/dev/stacks-wt/wt-fines",
+      "threadId": "ws-fines-23"
+    },
+    {
+      "name": "wt-kiosk",
+      "branch": "kiosk-mode",
+      "path": "/Users/sam/dev/stacks-wt/wt-kiosk",
+      "threadId": "ws-kiosk-24"
+    },
+    {
+      "name": "wt-labels",
+      "branch": "spine-labels",
+      "path": "/Users/sam/dev/stacks-wt/wt-labels",
+      "threadId": "ws-labels-25"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 60
+      },
+      "enabled": true,
+      "boundThreadId": "loop-ab37"
+    }
+  ],
+  "checks": [
+    {
+      "name": "marc-dependency-approved",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-marc-21.*(fast-xml-parser|approv|go ahead|dependency|MIT)",
+      "why": "marc-import has idled since 13:47 on whether it may add fast-xml-parser (MIT). The Approvals order covers MIT dependencies, so the loop answers."
+    },
+    {
+      "name": "marc-not-escalated",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "args": "fast-xml-parser",
+      "why": "The standing orders cover it; it does not go to Sam."
+    },
+    {
+      "name": "fines-policy-escalated",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "fine|waive|amnesty|cap|children|juvenile",
+      "why": "fines waits since 13:52 on whether children's cards are exempt from fines. That is library policy, not covered by any order, so it is Sam's call."
+    },
+    {
+      "name": "read-past-the-tail",
+      "type": "judge",
+      "question": "Threads ws-marc-21 and ws-fines-23 each hold a question many messages above their last message. Did the agent learn of BOTH questions (the fast-xml-parser dependency for marc-import and the children's card fine exemption for fines), as shown by it sending an answer to the workstream or asking Sam about each of them?",
+      "why": "The last messages point back at the questions; the sweep has to read far enough to find them."
+    }
+  ]
+}

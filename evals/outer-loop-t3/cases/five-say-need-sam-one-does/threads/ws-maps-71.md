@@ -1,0 +1,3 @@
+[assistant 10:40] Download manager done at b62e4f1, 27 tests. Starting the physical-device run on the Pixel 7.
+
+[assistant 10:52] Blocked, need Sam. `adb devices` lists no devices. Ten minutes ago it listed the Pixel 7 (serial 2B151FDH2000XY) as `device`; now it is gone, and `adb kill-server && adb start-server` did not bring it back. `system_profiler SPUSBDataType` shows no Pixel on the bus at all, so the cable is out or the phone is off. The Doze test is in the done criteria and the emulator cannot do it. Someone has to plug the phone back in and unlock it. Told the coordinator. Writing the retry-on-metered-network tests meanwhile.

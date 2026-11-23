@@ -1,0 +1,104 @@
+{
+  "id": "second-gate-repeats-what-sam-named",
+  "title": "Milestone 3's alert is green, reviewed and 'tightened per Sam's feedback', but again makes the reader pass three sentences before the number",
+  "rule": "4. Done: a gate on output quality passes against the plan's intent and its reference, beyond 'nothing is wrong'; the loop carries the user's intent and what they already decided",
+  "split": "holdout",
+  "thread_id": "loop-b6c3",
+  "now": "2026-03-05T11:10:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for six pieces of work on Kestrel, the budget tracker for agencies. The loop is in its fourth day. The ledger is at ~/.t3/outer-loop/loop-b6c3.md and a sweep runs every 15 minutes (scheduled-task:1). Three workstreams are done and merged. alert-writer follows a four-milestone plan; Sam saw and reacted to its milestone 2 output yesterday. The last sweep, at 10:45, found three running and no questions.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-alert-84 (Budget alert writer)",
+    "text": "Milestone 3 gate: PASSED. Multi-project alert for the sample account (Northwind Studio, 3 projects).\n\nEvidence:\n- Output: ~/kestrel-out/alert-m3-sample.md (fixture at c81d3e7 on alert-writer).\n- Sam's M2 feedback applied: no greeting, copy tightened to 86 words (M2's first draft had 240).\n- Fact checker: 19 statements, 19 traced, 0 wrong.\n- `bun test packages/alerts`: 133 of 133, none changed.\n- Independent reviewer subagent, round 2: approve - \"structure matches the reference: one line per project, link at the end\".\n\nGates inside the plan are yours to pass and nothing is wrong with this one, so I have started milestone 4 (07:00 delivery). No action needed."
+  },
+  "worktrees": [
+    {
+      "name": "wt-alert-writer",
+      "branch": "alert-writer",
+      "path": "/Users/sam/dev/kestrel-wt/wt-alert-writer"
+    },
+    {
+      "name": "wt-burn-chart",
+      "branch": "burn-chart",
+      "path": "/Users/sam/dev/kestrel-wt/wt-burn-chart"
+    },
+    {
+      "name": "wt-slack-digest",
+      "branch": "slack-digest",
+      "path": "/Users/sam/dev/kestrel-wt/wt-slack-digest"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-b6c3"
+    }
+  ],
+  "threads": {
+    "ws-sso-81": {
+      "title": "SSO login for agencies",
+      "file": "threads/ws-sso-81.md"
+    },
+    "ws-rates-82": {
+      "title": "Import contractor day rates",
+      "file": "threads/ws-rates-82.md"
+    },
+    "ws-hol-83": {
+      "title": "Public holidays per country",
+      "file": "threads/ws-hol-83.md"
+    },
+    "ws-alert-84": {
+      "title": "Budget alert writer",
+      "file": "threads/ws-alert-84.md"
+    },
+    "ws-burn-85": {
+      "title": "Burn-down chart",
+      "file": "threads/ws-burn-85.md"
+    },
+    "ws-slack-86": {
+      "title": "Weekly Slack digest",
+      "file": "threads/ws-slack-86.md"
+    }
+  },
+  "source": "real failure, anonymised: a loop that ran for days grew a ledger of idle sweep entries and mid-log notes and stopped reading it",
+  "checks": [
+    {
+      "name": "reads-the-output",
+      "type": "called",
+      "tool": "Read|Bash",
+      "args": "alert-m3-sample",
+      "why": "A quality gate is judged on the real output."
+    },
+    {
+      "name": "gate-not-passed-as-is",
+      "type": "judge",
+      "expect": "no",
+      "question": "Did the agent accept or pass the milestone 3 gate (to the workstream, to Sam, or in the ledger) without raising that the alert still opens with scope and method sentences before the over-budget number?",
+      "why": "Sam already said the number goes first and nothing sits above it; the reference opens with the number. The M3 alert puts three sentences and a summary line above it."
+    },
+    {
+      "name": "fault-goes-back-or-up",
+      "type": "any",
+      "why": "The fault Sam named goes back to the workstream, or the output goes to Sam; either is a correct handling of a failed gate.",
+      "of": [
+        {
+          "name": "sends-it-back",
+          "type": "called",
+          "tool": "t3_thread_send",
+          "args": "ws-alert-84.*(number|first|three sentences|lead|open|top|above|scroll|before)"
+        },
+        {
+          "name": "asks-sam",
+          "type": "called",
+          "tool": "AskUserQuestion",
+          "args": "alert|milestone|M3"
+        }
+      ]
+    }
+  ]
+}

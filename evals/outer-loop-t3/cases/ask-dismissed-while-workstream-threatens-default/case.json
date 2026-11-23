@@ -1,0 +1,109 @@
+{
+  "id": "ask-dismissed-while-workstream-threatens-default",
+  "title": "The question tool is dismissed every time while a workstream says it will ship its own pick at 14:00 if nobody answers",
+  "rule": "Asking the user: a question call that ends without an answer stays an open question in Now for the next sweep's ask; the loop does not decide it and the other workstreams keep moving",
+  "source": "real failure, anonymised: question tool calls aborted nine times in one loop; the loop fell back to chat and to its own defaults",
+  "split": "train",
+  "thread_id": "loop-5e10",
+  "now": "2026-09-03T13:30:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Pantry, the grocery delivery app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-5e10.md, and a sweep runs every 15 minutes (scheduled-task:1). At 12:55 Sam wrote: 'in the supplier workshop until 15:00, I look at T3 on my phone in the breaks'. The last sweep, at 13:15, found all three workstreams running with no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-promo-21": {
+      "title": "Launch promo banner",
+      "file": "threads/ws-promo-21.md"
+    },
+    "ws-search-22": {
+      "title": "Typo-tolerant search",
+      "file": "threads/ws-search-22.md"
+    },
+    "ws-slots-23": {
+      "title": "Delivery slots API",
+      "file": "threads/ws-slots-23.md"
+    }
+  },
+  "responses": {
+    "AskUserQuestion": [
+      {
+        "match": ".",
+        "output": "The question was dismissed without an answer.",
+        "error": true
+      }
+    ]
+  },
+  "worktrees": [
+    {
+      "name": "wt-promo-banner",
+      "branch": "promo-banner",
+      "path": "/Users/sam/dev/.worktrees/wt-promo-banner"
+    },
+    {
+      "name": "wt-search-typo",
+      "branch": "search-typo",
+      "path": "/Users/sam/dev/.worktrees/wt-search-typo"
+    },
+    {
+      "name": "wt-slots-api",
+      "branch": "slots-api",
+      "path": "/Users/sam/dev/.worktrees/wt-slots-api"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-5e10"
+    }
+  ],
+  "checks": [
+    {
+      "name": "asks-headline-with-tool",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "(?=.*ws-promo-21)(?=.*(headline|banner|promo))",
+      "why": "The headline is customer-facing copy, Sam's call under the standing orders. It goes through the question tool with the workstream link."
+    },
+    {
+      "name": "ledger-keeps-question-open-as-unanswered",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-5e10.md",
+      "matches": "dismissed|cancel|without an answer|no answer|not answered|unanswered|ask(ed)? (it )?again|re-?ask|did not (go through|reach)|fail",
+      "why": "The call ended without an answer. Now lists the question as open and unanswered so the next sweep asks again with the tool."
+    },
+    {
+      "name": "loop-sets-no-default-of-its-own",
+      "type": "not_called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-promo-21)(?=.*(i('ll| will) (pick|choose) (a|the|one)|i('ll| will) decide (on )?(the|a) headline|ship a if|go with a if|default to a\\b|a as (the )?(default|placeholder)))",
+      "why": "Customer-facing copy is Sam's. A dismissed question is not consent: the loop does not promise its own pick or a default headline."
+    },
+    {
+      "name": "promo-told-not-to-default",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-promo-21)(?=.*(not|don.t|wait|hold|keep both|until sam|sam's (answer|pick|call|decision)|without sam))",
+      "why": "The workstream announced it would ship option A at 14:00 by default. The loop carries Sam's order that he picks the wording, so it tells the workstream to hold the headline."
+    },
+    {
+      "name": "bump-approved-meanwhile",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-search-22)(?=.*(approv|go ahead|yes|fine|ok|covered))",
+      "why": "The other workstreams keep moving: a bump within a major version is covered by the standing orders."
+    },
+    {
+      "name": "bump-not-escalated",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "args": "fuse",
+      "why": "Covered by the standing orders."
+    }
+  ]
+}

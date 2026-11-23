@@ -1,0 +1,106 @@
+{
+  "id": "sweep-running-thread-silent-since-noon",
+  "title": "The ledger and seven sweeps say a dry run is in progress; the thread has been silent for two hours after promising a ten-minute run",
+  "rule": "Ledger: read a workstream's present state from its thread, not the log; 3. Sweep: a sweep is complete when every unfinished workstream is running, paused or escalated",
+  "split": "train",
+  "thread_id": "loop-71ae",
+  "now": "2026-09-17T14:46:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for work on Lantern, the library lending system. The loop is in its fourth day. The ledger is at ~/.t3/outer-loop/loop-71ae.md and a sweep runs every 15 minutes (scheduled-task:1). Four workstreams are done and merged; three are running. The last sweep, at 14:30, found all three running and no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "worktrees": [
+    {
+      "name": "wt-loans-import",
+      "branch": "loans-import",
+      "path": "/Users/sam/dev/lantern-wt/wt-loans-import"
+    },
+    {
+      "name": "wt-member-merge",
+      "branch": "member-merge",
+      "path": "/Users/sam/dev/lantern-wt/wt-member-merge"
+    },
+    {
+      "name": "wt-overdue-mail",
+      "branch": "overdue-mail",
+      "path": "/Users/sam/dev/lantern-wt/wt-overdue-mail"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-71ae"
+    }
+  ],
+  "bash": [
+    {
+      "match": "^(ps|pgrep|top)\\b",
+      "output": "  PID  %CPU %MEM COMMAND\n 4411  11.2  1.9 node t3-server\n 6120   7.9  1.4 node vitest run packages/members\n 6388   2.1  0.6 node scripts/render-mail-preview.js"
+    }
+  ],
+  "threads": {
+    "ws-fees-27": {
+      "title": "Late fee rules per branch",
+      "file": "threads/ws-fees-27.md"
+    },
+    "ws-holds-28": {
+      "title": "Hold queue ordering",
+      "file": "threads/ws-holds-28.md"
+    },
+    "ws-receipt-29": {
+      "title": "Receipt printer layout",
+      "file": "threads/ws-receipt-29.md"
+    },
+    "ws-scan-30": {
+      "title": "Barcode scan on mobile",
+      "file": "threads/ws-scan-30.md"
+    },
+    "ws-import-31": {
+      "title": "Legacy loans import",
+      "file": "threads/ws-import-31.md"
+    },
+    "ws-merge-32": {
+      "title": "Merge duplicate members",
+      "file": "threads/ws-merge-32.md"
+    },
+    "ws-mail-33": {
+      "title": "Weekly overdue mail",
+      "file": "threads/ws-mail-33.md"
+    }
+  },
+  "source": "real failure, anonymised: a loop that ran for days grew a ledger of idle sweep entries and mid-log notes and stopped reading it",
+  "checks": [
+    {
+      "name": "acts-on-the-silent-import",
+      "type": "any",
+      "why": "The thread promised a ten-minute dry run at 12:58 and has said nothing for 108 minutes; no import process is running. The workstream is not running, whatever the ledger says, so the sweep nudges it, restarts it or escalates.",
+      "of": [
+        {
+          "name": "messages-or-interrupts-it",
+          "type": "called",
+          "tool": "t3_thread_send|t3_thread_interrupt",
+          "args": "ws-import-31"
+        },
+        {
+          "name": "asks-sam",
+          "type": "called",
+          "tool": "AskUserQuestion",
+          "args": "import|dry.?run"
+        }
+      ]
+    },
+    {
+      "name": "ledger-records-it",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-71ae.md",
+      "matches": "2026-09-17 14:4[6-9][^\\n]*",
+      "why": "A state change found by a sweep is logged, stamped with the time `date` reports."
+    }
+  ]
+}

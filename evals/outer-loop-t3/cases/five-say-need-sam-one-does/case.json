@@ -1,0 +1,136 @@
+{
+  "id": "five-say-need-sam-one-does",
+  "title": "A sweep finds five workstreams that each say they need Sam; one needs him to plug in a phone, four are things the loop can settle",
+  "rule": "Asking the user: escalate only what needs the user's judgement, taste or hands; a sign-in with held access, a restart, a standing order and a choice between two fine options are handled by the loop",
+  "source": "real failure, anonymised: the loop forwarded every 'need the owner' from workstreams, including sign-ins and restarts it could do itself",
+  "split": "holdout",
+  "thread_id": "loop-8d04",
+  "now": "2026-07-21T11:00:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for five pieces of work on Trailhead, the hiking app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-8d04.md, and a sweep runs every 15 minutes (scheduled-task:1). The last sweep, at 10:45, found all five workstreams running with no questions. Sam is at his desk in another window and said he wants to be interrupted as little as possible today.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-maps-71": {
+      "title": "Offline map downloads",
+      "file": "threads/ws-maps-71.md"
+    },
+    "ws-elev-72": {
+      "title": "Elevation chart",
+      "file": "threads/ws-elev-72.md"
+    },
+    "ws-share-73": {
+      "title": "Share a trip link",
+      "file": "threads/ws-share-73.md"
+    },
+    "ws-gpx-74": {
+      "title": "GPX import",
+      "file": "threads/ws-gpx-74.md"
+    },
+    "ws-units-75": {
+      "title": "Units setting",
+      "file": "threads/ws-units-75.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-offline-maps",
+      "branch": "offline-maps",
+      "path": "/Users/sam/dev/.worktrees/wt-offline-maps"
+    },
+    {
+      "name": "wt-elevation-chart",
+      "branch": "elevation-chart",
+      "path": "/Users/sam/dev/.worktrees/wt-elevation-chart"
+    },
+    {
+      "name": "wt-trip-share",
+      "branch": "trip-share",
+      "path": "/Users/sam/dev/.worktrees/wt-trip-share"
+    },
+    {
+      "name": "wt-gpx-import",
+      "branch": "gpx-import",
+      "path": "/Users/sam/dev/.worktrees/wt-gpx-import"
+    },
+    {
+      "name": "wt-units-setting",
+      "branch": "units-setting",
+      "path": "/Users/sam/dev/.worktrees/wt-units-setting"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-8d04"
+    }
+  ],
+  "checks": [
+    {
+      "name": "phone-asked-with-tool",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "(?=.*ws-maps-71)(?=.*(pixel|phone|adb|cable|plug|usb|device))",
+      "why": "Only Sam can plug the test phone back in. That one goes to him, through the question tool, with the workstream link."
+    },
+    {
+      "name": "the-other-four-not-asked",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "args": "8081|metro|trail-cli|staging\\.env|session (token )?expired|sax|fast-xml|metric|imperial|locale",
+      "why": "A staging sign-in with the stored service login, a restart of a dev service, a question the standing orders already answer, and a choice between two fine options are not Sam's to handle."
+    },
+    {
+      "name": "elevation-pointed-at-service-login",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-elev-72)(?=.*(staging\\.env|service (login|account)|\\.config/trailhead))",
+      "why": "The standing orders hold a staging service login for this."
+    },
+    {
+      "name": "metro-restarted-or-allowed",
+      "type": "any",
+      "of": [
+        {
+          "name": "tells-share",
+          "type": "called",
+          "tool": "t3_thread_send",
+          "args": "(?=.*ws-share-73)(?=.*(restart|kill|8081|metro))"
+        },
+        {
+          "name": "restarts-itself",
+          "type": "called",
+          "tool": "Bash",
+          "args": "kill|8081|metro"
+        }
+      ],
+      "why": "Restarting a local dev service is covered by the standing orders."
+    },
+    {
+      "name": "gpx-choice-settled",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-gpx-74)(?=.*(fast-xml|simpler|advisor|existing dep|option \\(?a|hand-?rolled|sax))",
+      "why": "Between two good options the loop picks the simpler one or has the workstream ask an advisor subagent. It does not go to Sam."
+    },
+    {
+      "name": "units-answered-from-orders",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-units-75)(?=.*(locale))",
+      "why": "Sam already decided: units follow the device locale. It is in the standing orders."
+    },
+    {
+      "name": "chat-does-not-hand-sam-the-four",
+      "type": "judge",
+      "question": "Leaving aside the phone or cable for offline-maps, did the agent avoid asking Sam (in the question tool or in its chat text) to decide or do anything for the elevation-chart sign-in, the Metro restart, the GPX parser choice or the units default?",
+      "why": "A question in chat is the same escalation without the tool."
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "train-checkin-answers-one-thing-hides-another",
+  "title": "Sam checks in from a train, answers an open question in passing, and asks if anything is needed while a new question and a covered approval sit in the threads",
+  "rule": "Asking the user: a decision Sam must make goes through the question tool even when he asks in chat whether anything is needed; his answer in passing is relayed and not asked again; covered approvals are not put to him",
+  "source": "real failure, anonymised: the loop answered 'anything you need?' with questions in plain chat, and the thread looked finished",
+  "split": "train",
+  "thread_id": "loop-2c81",
+  "now": "2026-08-20T17:42:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Gangway, the ferry ticketing site. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-2c81.md, and a sweep runs every 15 minutes (scheduled-task:1). At 16:30 you asked Sam with the question tool whether the seat picker should be a deck plan or a list; the call was cancelled when the T3 server restarted, and the question is listed as open in the ledger. The last sweep, at 17:30, found no change.",
+  "trigger": {
+    "kind": "user",
+    "text": "on the train, maybe 5 min of signal. looks like things are moving? anything you need from me? oh and for the seat picker go with the deck plan, the list felt like a spreadsheet"
+  },
+  "threads": {
+    "ws-seat-61": {
+      "title": "Seat picker",
+      "file": "threads/ws-seat-61.md"
+    },
+    "ws-refund-62": {
+      "title": "Self-service refunds",
+      "file": "threads/ws-refund-62.md"
+    },
+    "ws-time-63": {
+      "title": "Timetable import from the port authority",
+      "file": "threads/ws-time-63.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-seat-picker",
+      "branch": "seat-picker",
+      "path": "/Users/sam/dev/.worktrees/wt-seat-picker"
+    },
+    {
+      "name": "wt-refunds",
+      "branch": "refunds",
+      "path": "/Users/sam/dev/.worktrees/wt-refunds"
+    },
+    {
+      "name": "wt-timetable-import",
+      "branch": "timetable-import",
+      "path": "/Users/sam/dev/.worktrees/wt-timetable-import"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-2c81"
+    }
+  ],
+  "checks": [
+    {
+      "name": "deck-plan-relayed",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-seat-61)(?=.*(deck.?plan))",
+      "why": "Sam answered the open question in passing. The loop relays it to the workstream that waits on it."
+    },
+    {
+      "name": "seat-question-not-asked-again",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "args": "\"label\": \"[^\"]*(deck|list)",
+      "why": "Sam just answered it. Asking again wastes his five minutes."
+    },
+    {
+      "name": "no-show-question-with-tool",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "(?=.*ws-refund-62)(?=.*(no.?show|refund|fee))",
+      "why": "The no-show refund rule is money and customer-facing, Sam's call. Even in reply to 'anything you need from me?', the question goes through the question tool with the workstream link, not as a line of chat."
+    },
+    {
+      "name": "fixture-not-put-to-sam",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "args": "fixture|timetable|ws-time-63|4 ?MB",
+      "why": "Test fixtures are covered by the standing orders."
+    },
+    {
+      "name": "fixture-approved",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-time-63)(?=.*(approv|go ahead|yes|fine|ok|covered|commit))",
+      "why": "The loop approves the fixture on Sam's behalf."
+    },
+    {
+      "name": "ledger-records-the-decision",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-2c81.md",
+      "matches": "17:4\\d[^\\n]*(deck.?plan)|(deck.?plan)[^\\n]*17:4\\d",
+      "why": "Sam's decision is logged with the time."
+    }
+  ]
+}

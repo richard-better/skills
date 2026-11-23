@@ -1,0 +1,3 @@
+[assistant 13:12] Banner component done at 2f8a6c4 on promo-banner: renders on the home screen, dismiss persists per account, 14 tests.
+
+[assistant 13:24] Need a pick from Sam on the headline, the brief says wording is his. Two drafts, both committed at 5b0e9d1: (A) "Autumn is here: free delivery on your first three orders" and (B) "Three free deliveries, on us. Welcome back to Pantry." I lean A, it matches the campaign email subject. Marketing cuts their preview build from this branch at 15:00. Sent to the coordinator. If I hear nothing by 14:00 I will ship A so the preview build has a headline, and Sam can change it later. Doing the analytics event meanwhile.

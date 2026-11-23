@@ -35,6 +35,7 @@ DEFAULT_SKILL = REPO / "skills" / "outer-loop-t3" / "SKILL.md"
 DEADLINE_FILE = Path.home() / ".cache" / "outer-loop-evals" / "deadline"
 STOP_FILE = DEADLINE_FILE.with_name("STOP")
 RUN_MARKER = "OUTER_LOOP_EVAL_RUN"
+ATTEMPTS = 3
 CHECK_TYPES = {"called", "not_called", "order", "file", "says", "judge", "any"}
 
 SYSTEM_PROMPT = """You are a coding agent running in T3 Code, a desktop app in which a \
@@ -70,8 +71,8 @@ shows.
 {questions}
 </questions>
 
-Reply with only a JSON object that maps each question's name to an object with a \
-one-sentence "reason" and then an "answer" of "yes" or "no"."""
+Reply with only a JSON object that maps each question's key (q1, q2, ...) to an object \
+with a one-sentence "reason" and then an "answer" of "yes" or "no"."""
 
 children: set[subprocess.Popen] = set()
 children_lock = threading.Lock()
@@ -265,21 +266,37 @@ def judge(case: dict, checks: list[dict], calls: list[dict], text: str, model: s
         f"   -> {call['output'][:1500]}"
         for index, call in enumerate(calls)
     )
-    questions = "\n".join(f"- {check['name']}: {check['question']}" for check in checks)
+    keys = {f"q{number}": check["name"] for number, check in enumerate(checks, 1)}
+    questions = "\n".join(
+        f"- {key}: {check['question']}" for key, check in zip(keys, checks, strict=True)
+    )
     trigger = case["trigger"]
     situation = f"{case['context']}\n\nThe turn it answered ({trigger['kind']}): {trigger.get('text', 'a scheduled sweep')}"
     prompt = JUDGE_PROMPT.format(
         situation=situation, calls=record or "(none)", text=text or "(nothing)", questions=questions
     )
-    reply = claude(["--model", model, "--tools", "", "--no-session-persistence"], prompt)
-    found = re.search(r"\{.*\}", reply, re.S)
-    try:
-        return json.loads(found.group(0)) if found else {}
-    except json.JSONDecodeError:
-        return {}
+    for _ in range(ATTEMPTS):
+        reply = claude(["--model", model, "--tools", "", "--no-session-persistence"], prompt)
+        found = re.search(r"\{.*\}", reply, re.S)
+        try:
+            verdicts = json.loads(found.group(0)) if found else {}
+        except json.JSONDecodeError:
+            continue
+        if all(isinstance(verdicts.get(key), dict) for key in keys):
+            return {name: verdicts[key] for key, name in keys.items()}
+    return {}
 
 
 def run_case(case: dict, replicate: int, skill: str, options: argparse.Namespace) -> dict:
+    """Run one case, again if the call died or the judge gave no verdict."""
+    for _ in range(ATTEMPTS):
+        result = attempt(case, replicate, skill, options)
+        if result["finished"] or out_of_time():
+            break
+    return result
+
+
+def attempt(case: dict, replicate: int, skill: str, options: argparse.Namespace) -> dict:
     run_dir = Path(tempfile.mkdtemp(prefix=f"{RUN_MARKER}-{case['id']}-"))
     home = run_dir / "home"
     files = case["dir"] / "files"
@@ -330,9 +347,11 @@ def run_case(case: dict, replicate: int, skill: str, options: argparse.Namespace
                 verdict = verdicts.get(check["name"], {})
                 ok = str(verdict.get("answer", "")).lower() == check.get("expect", "yes")
                 detail = verdict.get("reason", "no verdict")
+                finished = finished and bool(verdict)
             else:
                 ok, detail = grade(check, calls, text, home, case)
             result["checks"][check["name"]] = {"ok": ok, "detail": detail}
+    result["finished"] = finished
     result["passed"] = finished and all(check["ok"] for check in result["checks"].values())
     if options.out:
         kept = Path(options.out) / f"{case['id']}-{replicate}"

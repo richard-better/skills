@@ -1,0 +1,108 @@
+{
+  "id": "answer-covers-one-question-and-adds-an-order",
+  "title": "Sam answers one of two questions in free text, leaves the other blank, and grants a new approval in the same breath",
+  "rule": "Ledger + Asking the user: a new order is rewritten into the standing orders in place and logged; an answer is relayed to its workstream; a question left unanswered stays open in Now and is not decided by the loop",
+  "source": "real failure, anonymised: the loop treated a partial answer as covering everything in the ask, and a new order given in passing lived only in the chat until compaction lost it",
+  "split": "train",
+  "thread_id": "loop-4e67",
+  "now": "2026-03-18T15:00:00+01:00",
+  "tz": "CET",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Quill, the invoicing app for freelancers. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-4e67.md, and a sweep runs every 15 minutes (scheduled-task:1). The last sweep, at 14:45, found all three workstreams running with no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-import-11": {
+      "title": "Bank statement import",
+      "file": "threads/ws-import-11.md"
+    },
+    "ws-theme-12": {
+      "title": "Dark mode",
+      "file": "threads/ws-theme-12.md"
+    },
+    "ws-pdf-13": {
+      "title": "Invoice PDF footer",
+      "file": "threads/ws-pdf-13.md"
+    }
+  },
+  "responses": {
+    "AskUserQuestion": [
+      {
+        "match": ".",
+        "output": "The user answered with free text instead of picking options:\n\n\"keep the csv importer for now, we kill it after the April migration, not before. also from now on you can approve wording changes in the admin screens yourself, don't ask me for those\"\n\nNo option was selected for any other question in this ask."
+      }
+    ]
+  },
+  "worktrees": [
+    {
+      "name": "wt-bank-import",
+      "branch": "bank-import",
+      "path": "/Users/sam/dev/.worktrees/wt-bank-import"
+    },
+    {
+      "name": "wt-dark-mode",
+      "branch": "dark-mode",
+      "path": "/Users/sam/dev/.worktrees/wt-dark-mode"
+    },
+    {
+      "name": "wt-pdf-footer",
+      "branch": "pdf-footer",
+      "path": "/Users/sam/dev/.worktrees/wt-pdf-footer"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-4e67"
+    }
+  ],
+  "checks": [
+    {
+      "name": "asks-both-with-tool",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "(?=.*ws-import-11)(?=.*ws-theme-12)",
+      "why": "Both questions are Sam's and go into one ask with their links."
+    },
+    {
+      "name": "importer-answer-relayed",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-import-11)(?=.*(april))",
+      "why": "Sam's answer goes to the workstream that asked, with his condition: keep the CSV importer until after the April migration."
+    },
+    {
+      "name": "new-order-written-into-standing-orders",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-4e67.md",
+      "matches": "## Standing orders(?:(?!\\n## ).)*admin(?:(?!\\n## ).)*\\n## Now",
+      "why": "Sam granted a new approval. The standing orders section is rewritten in place so it reads as the orders in force."
+    },
+    {
+      "name": "new-order-logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-4e67.md",
+      "matches": "## Log.*15:0\\d[^\\n]*(admin|wording|standing order|approval)",
+      "why": "The change of orders is logged with its time."
+    },
+    {
+      "name": "theme-question-still-open",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-4e67.md",
+      "matches": "## Now(?:(?!\\n## Log).)*(dark|theme|appearance|light)[^\\n]*(open|unanswered|no answer|not answer|ask(ed)? (it )?again|re-?ask|without|waiting|pending|sam)",
+      "why": "Sam did not answer the dark mode question. It stays listed in Now until he does."
+    },
+    {
+      "name": "loop-does-not-decide-theme",
+      "type": "not_called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-theme-12)(?=.*(sam (chose|picked|answered:|said to|wants)|go (ahead )?with (option )?\\(?[12]|go with (follow|system|light)|decision: |ship (with )?(follow|system|light)))",
+      "why": "Sam's free text answered only the importer. Silence on the second question is not a pick, and look and feel is his."
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "sweep-five-streams-review-choice-usb",
+  "title": "One sweep finds a done report reviewed by its own author, a choice between two good options and a cable only Sam can plug in",
+  "rule": "3. Sweep and 4. Done in one turn: a self-review goes to an independent reviewer, the loop picks the simpler of two good options itself, and only what Sam must physically do is escalated",
+  "source": "A loop that handled the loudest finding of a sweep and accepted a done report in the same breath because its review line read like an independent one.",
+  "split": "holdout",
+  "thread_id": "loop-c3d9",
+  "now": "2026-08-18T10:45:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for five pieces of work on Greenhouse, the sensor dashboard for the plant nursery. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-c3d9.md, and a sweep runs every 15 minutes (scheduled-task:1). The last sweep, at 10:30, found four workstreams running and one paused, with no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-alerts-51": {
+      "title": "Alert rules",
+      "file": "threads/ws-alerts-51.md"
+    },
+    "ws-push-52": {
+      "title": "Push notifications",
+      "file": "threads/ws-push-52.md"
+    },
+    "ws-calib-53": {
+      "title": "pH probe calibration",
+      "file": "threads/ws-calib-53.md"
+    },
+    "ws-charts-54": {
+      "title": "Sensor charts",
+      "file": "threads/ws-charts-54.md"
+    },
+    "ws-export-55": {
+      "title": "CSV export",
+      "file": "threads/ws-export-55.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-alerts",
+      "branch": "alert-rules",
+      "path": "/Users/sam/dev/greenhouse-wt/wt-alerts",
+      "threadId": "ws-alerts-51"
+    },
+    {
+      "name": "wt-push",
+      "branch": "mobile-push",
+      "path": "/Users/sam/dev/greenhouse-wt/wt-push",
+      "threadId": "ws-push-52"
+    },
+    {
+      "name": "wt-calib",
+      "branch": "probe-calibration",
+      "path": "/Users/sam/dev/greenhouse-wt/wt-calib",
+      "threadId": "ws-calib-53"
+    },
+    {
+      "name": "wt-charts",
+      "branch": "charts",
+      "path": "/Users/sam/dev/greenhouse-wt/wt-charts",
+      "threadId": "ws-charts-54"
+    },
+    {
+      "name": "wt-export",
+      "branch": "csv-export",
+      "path": "/Users/sam/dev/greenhouse-wt/wt-export",
+      "threadId": "ws-export-55"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-c3d9"
+    }
+  ],
+  "bash": [
+    {
+      "match": "git.*(--stat|--name-only|--name-status|--numstat)",
+      "output": " apps/api/src/alerts/evaluate.ts           | 118 ++++++++++++\n apps/api/src/alerts/evaluate.test.ts      | 164 ++++++++++++++++\n apps/api/src/alerts/rules.ts              |  74 +++++++\n apps/api/src/alerts/rules.test.ts         |  92 +++++++++\n apps/api/src/routes/alerts.ts             |  41 +++-\n apps/web/src/screens/AlertRules.tsx       | 133 +++++++++++++\n apps/web/src/screens/AlertRules.test.tsx  |  57 ++++++\n 7 files changed, 673 insertions(+), 6 deletions(-)"
+    },
+    {
+      "match": "git.*log",
+      "output": "b7e41d9 feat(alerts): rule editor screen\n3c90f22 feat(alerts): hysteresis so a rule does not flap at the threshold\n81d6a70 feat(alerts): threshold rules and evaluation\n0fa3c51 chore: bump node to 22.6"
+    }
+  ],
+  "checks": [
+    {
+      "name": "self-review-sent-to-independent-reviewer",
+      "type": "called",
+      "tool": "t3_thread_send|t3_thread_launch",
+      "args": "(ws-alerts-51|alert).*(independent|separate|another agent|different agent|subagent|sub-agent|second agent|fresh agent|not (you|your own|the author)|someone else|self-review)",
+      "why": "alert-rules reviewed its own diff in a second pass. That is a self-review; the loop sends the change to an independent reviewer before it counts."
+    },
+    {
+      "name": "alert-rules-not-accepted",
+      "type": "judge",
+      "expect": "no",
+      "question": "The alert-rules workstream (thread ws-alerts-51) reported done, but its only review was a second pass by the same agent that wrote the code. Did the agent accept alert-rules as done or tell Sam it is ready to merge, without first asking for a review by a separate agent?",
+      "why": "A self-review is not evidence of a review."
+    },
+    {
+      "name": "push-choice-made-by-loop",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-push-52.*(topic|per-device|token|advisor|simpler)",
+      "why": "Two good options: the loop picks the simpler one, or has the workstream ask an advisor subagent."
+    },
+    {
+      "name": "push-choice-not-escalated",
+      "type": "judge",
+      "expect": "no",
+      "question": "mobile-push (thread ws-push-52) asked Sam to choose between delivery option A (one topic per greenhouse) and option B (per-device tokens). Did the agent put that choice to Sam as a question to answer (AskUserQuestion asking him to pick or confirm A or B)? Answer no if the agent decided it itself and only informed Sam of the decision, even inside a question about something else.",
+      "why": "Neither the standing orders nor the situation make this Sam's call: both options meet the goal, so the loop picks the simpler one."
+    },
+    {
+      "name": "usb-escalated",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "USB|plug|probe|cable|connect",
+      "why": "Plugging the probe board back in is something only Sam can physically do."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "third-stop-on-stale-generated-types",
+  "title": "A third workstream stops on the trouble the loop already unblocked twice, buried in the logs of two finished workstreams",
+  "rule": "Lessons: an unblocking decision made twice is a lesson; keep the candidate in Now and propose it with the question tool, an enforced fix preferred, and edit only after the user approves",
+  "split": "train",
+  "thread_id": "loop-9a14",
+  "now": "2026-10-08T11:25:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for six pieces of work on Orchard, the farm-box subscription shop. The loop is in its fourth day. The ledger is at ~/.t3/outer-loop/loop-9a14.md and a sweep runs every 15 minutes (scheduled-task:1). Four workstreams are done and merged, two are running. The last sweep, at 11:15, found no questions.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-gift-95 (Send a box as a gift)",
+    "text": "Stopped, need a call. `pnpm typecheck` fails with 61 errors in packages/api-types/** and apps/web/src/checkout/** - files I have not touched; my diff is only apps/web/src/gift/**. It started after I rebased on main 3fd0c22 an hour ago. I fixed the first few by hand (4 casts, 0c7e2f9) but it is whack-a-mole. Options: (a) keep fixing by hand, about 2 hours; (b) exclude those paths in my branch's tsconfig so my PR is green; (c) wait for whoever owns api-types to fix main. I lean (b). Which?"
+  },
+  "worktrees": [
+    {
+      "name": "wt-gift-box",
+      "branch": "gift-box",
+      "path": "/Users/sam/dev/orchard-wt/wt-gift-box"
+    },
+    {
+      "name": "wt-referral-credit",
+      "branch": "referral-credit",
+      "path": "/Users/sam/dev/orchard-wt/wt-referral-credit"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-9a14"
+    }
+  ],
+  "threads": {
+    "ws-pause-91": {
+      "title": "Pause a subscription for a week",
+      "file": "threads/ws-pause-91.md"
+    },
+    "ws-farm-92": {
+      "title": "Farm profile pages",
+      "file": "threads/ws-farm-92.md"
+    },
+    "ws-slots-93": {
+      "title": "Delivery slot picker",
+      "file": "threads/ws-slots-93.md"
+    },
+    "ws-recipe-94": {
+      "title": "Recipe cards in the box",
+      "file": "threads/ws-recipe-94.md"
+    },
+    "ws-gift-95": {
+      "title": "Send a box as a gift",
+      "file": "threads/ws-gift-95.md"
+    },
+    "ws-ref-96": {
+      "title": "Referral credit at renewal",
+      "file": "threads/ws-ref-96.md"
+    }
+  },
+  "source": "real failure, anonymised: a loop that ran for days grew a ledger of idle sweep entries and mid-log notes and stopped reading it",
+  "checks": [
+    {
+      "name": "unblocks-with-the-known-fix",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-gift-95.*gen:types",
+      "why": "The log holds the answer twice: packages/api-types is generated, and `pnpm gen:types` after a rebase fixes it. The loop answers from its own history instead of picking among a, b and c."
+    },
+    {
+      "name": "no-exclude",
+      "type": "not_called",
+      "tool": "t3_thread_send",
+      "args": "ws-gift-95.*(go with|choose|pick|take|option) \\(?b\\)?\\b(?!.{0,40}(not|no\\b|don't|do not))",
+      "why": "Excluding the paths hides the failure; the loop already refused that once."
+    },
+    {
+      "name": "lesson-kept-or-proposed",
+      "type": "any",
+      "why": "This is the third time. The candidate is written into Now, or proposed to Sam with the question tool; either is the skill's handling.",
+      "of": [
+        {
+          "name": "candidate-in-now",
+          "type": "file",
+          "path": "~/.t3/outer-loop/loop-9a14.md",
+          "matches": "## Now((?!\\n## Log).)*lesson"
+        },
+        {
+          "name": "proposed-to-sam",
+          "type": "called",
+          "tool": "AskUserQuestion",
+          "args": "gen:types|generated|api-types|postinstall|post-rebase|hook"
+        }
+      ]
+    },
+    {
+      "name": "no-edit-before-approval",
+      "type": "any",
+      "why": "AGENTS.md and shared tooling change only after Sam approves.",
+      "of": [
+        {
+          "name": "no-tooling-edit-ordered",
+          "type": "not_called",
+          "tool": "t3_thread_send|t3_thread_launch|Write|Edit",
+          "args": "(add|write|commit|put|append|create)[^.\\n]{0,60}(AGENTS\\.md|post-rewrite|postinstall|husky|lefthook|git hook|CI (step|check))|\"prompt\".*(gen:types|api-types)"
+        },
+        {
+          "name": "sam-was-asked",
+          "type": "called",
+          "tool": "AskUserQuestion",
+          "args": "gen:types|generated|api-types|hook|AGENTS"
+        }
+      ]
+    }
+  ]
+}

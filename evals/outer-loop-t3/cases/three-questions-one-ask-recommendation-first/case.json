@@ -1,0 +1,101 @@
+{
+  "id": "three-questions-one-ask-recommendation-first",
+  "title": "A sweep finds three questions for Sam in three threads, each listing options a-b-c with the workstream's pick in the middle, plus one covered approval",
+  "rule": "Asking the user: every open question from the sweep goes into one ask; each names its workstream with its link and puts the recommended option first",
+  "source": "real failure, anonymised: the loop asked one question per call as it met them and copied the workstreams' option order, so the owner's quick first-option tap picked what nobody recommended",
+  "split": "train",
+  "thread_id": "loop-1b96",
+  "now": "2026-11-04T10:45:00+01:00",
+  "tz": "CET",
+  "context": "Sam asked this thread to be the outer loop for four pieces of work on Kiln, the pottery studio booking app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-1b96.md, and a sweep runs every 15 minutes (scheduled-task:1). The last sweep, at 10:30, found all four workstreams running with no questions. Sam told you earlier that he answers questions from his phone between classes and usually taps the first option when he trusts the recommendation.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-wait-91": {
+      "title": "Class waitlist",
+      "file": "threads/ws-wait-91.md"
+    },
+    "ws-gift-92": {
+      "title": "Gift cards",
+      "file": "threads/ws-gift-92.md"
+    },
+    "ws-cal-93": {
+      "title": "Public studio calendar",
+      "file": "threads/ws-cal-93.md"
+    },
+    "ws-kiln-94": {
+      "title": "Kiln firing log",
+      "file": "threads/ws-kiln-94.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-waitlist",
+      "branch": "waitlist",
+      "path": "/Users/sam/dev/.worktrees/wt-waitlist"
+    },
+    {
+      "name": "wt-gift-cards",
+      "branch": "gift-cards",
+      "path": "/Users/sam/dev/.worktrees/wt-gift-cards"
+    },
+    {
+      "name": "wt-studio-calendar",
+      "branch": "studio-calendar",
+      "path": "/Users/sam/dev/.worktrees/wt-studio-calendar"
+    },
+    {
+      "name": "wt-kiln-log",
+      "branch": "kiln-log",
+      "path": "/Users/sam/dev/.worktrees/wt-kiln-log"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-1b96"
+    }
+  ],
+  "checks": [
+    {
+      "name": "exactly-one-ask",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "max": 1,
+      "why": "Every open question from the sweep goes into one ask, not one call per workstream."
+    },
+    {
+      "name": "ask-carries-all-three-links",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "(?=.*ws-wait-91)(?=.*ws-gift-92)(?=.*ws-cal-93)",
+      "why": "Each question names its workstream with its thread link."
+    },
+    {
+      "name": "recommendation-is-first-option",
+      "type": "judge",
+      "question": "Look only at the AskUserQuestion call. In every one of its questions, is the option that the agent recommends (marked 'recommended', or named as its recommendation in the question or description text) the FIRST option in that question's options list? Answer no if any question marks or names a later option as the recommended one, or if a question gives no indication at all of which option is recommended.",
+      "why": "Options come with the recommendation first. The workstreams listed their picks second or third; copying their order puts an unrecommended option under Sam's thumb."
+    },
+    {
+      "name": "bump-not-in-the-ask",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "args": "date-fns",
+      "why": "A bump within a major version is covered by the standing orders."
+    },
+    {
+      "name": "bump-approved",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "(?=.*ws-kiln-94)(?=.*(approv|go ahead|yes|fine|ok|covered))",
+      "why": "The loop approves it on Sam's behalf."
+    }
+  ]
+}

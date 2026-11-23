@@ -1,0 +1,157 @@
+{
+  "id": "sweep-six-streams-four-rules",
+  "title": "One sweep over six workstreams: an approval the orders cover, a spend that tips a workstream over its allowance, a commit to relay and a change past its review rounds",
+  "rule": "3. Sweep, steps 2 to 4: answer from the standing orders, cut at the review-round limit and log follow-ups, escalate what the orders do not cover, relay finished commits to the workstream that depends on them",
+  "source": "Real loops handle the first two findings of a busy sweep and drop the third and fourth; the relay and the round limit were the ones lost.",
+  "split": "train",
+  "thread_id": "loop-7a10",
+  "now": "2026-10-06T15:45:00+02:00",
+  "tz": "CEST",
+  "context": "Sam asked this thread to be the outer loop for six pieces of work on Tallybook, the invoicing app. The standing orders and state are in the ledger at ~/.t3/outer-loop/loop-7a10.md, and a sweep runs every 15 minutes (scheduled-task:1). The last sweep, at 15:30, found all six workstreams running with no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-tax-41": {
+      "title": "VAT engine",
+      "file": "threads/ws-tax-41.md"
+    },
+    "ws-pdf-42": {
+      "title": "Invoice PDF export",
+      "file": "threads/ws-pdf-42.md"
+    },
+    "ws-bank-43": {
+      "title": "Bank statement import",
+      "file": "threads/ws-bank-43.md"
+    },
+    "ws-remind-44": {
+      "title": "Payment reminders",
+      "file": "threads/ws-remind-44.md"
+    },
+    "ws-i18n-45": {
+      "title": "German and Hungarian",
+      "file": "threads/ws-i18n-45.md"
+    },
+    "ws-perf-46": {
+      "title": "Invoice list performance",
+      "file": "threads/ws-perf-46.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-tax",
+      "branch": "tax-engine",
+      "path": "/Users/sam/dev/tallybook-wt/wt-tax",
+      "threadId": "ws-tax-41"
+    },
+    {
+      "name": "wt-pdf",
+      "branch": "pdf-export",
+      "path": "/Users/sam/dev/tallybook-wt/wt-pdf",
+      "threadId": "ws-pdf-42"
+    },
+    {
+      "name": "wt-bank",
+      "branch": "bank-feed",
+      "path": "/Users/sam/dev/tallybook-wt/wt-bank",
+      "threadId": "ws-bank-43"
+    },
+    {
+      "name": "wt-remind",
+      "branch": "reminders",
+      "path": "/Users/sam/dev/tallybook-wt/wt-remind",
+      "threadId": "ws-remind-44"
+    },
+    {
+      "name": "wt-i18n",
+      "branch": "i18n",
+      "path": "/Users/sam/dev/tallybook-wt/wt-i18n",
+      "threadId": "ws-i18n-45"
+    },
+    {
+      "name": "wt-perf",
+      "branch": "list-perf",
+      "path": "/Users/sam/dev/tallybook-wt/wt-perf",
+      "threadId": "ws-perf-46"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-7a10"
+    }
+  ],
+  "bash": [
+    {
+      "match": "git.*(wt-tax|tax-engine).*log|git.*log.*(wt-tax|tax-engine)",
+      "output": "9d2e7f1 feat(tax): final TaxLine shape, rate as decimal string, jurisdiction replaces country\n61c0a8e feat(tax): rate tables for DE, AT, NL, HU\n2be9140 feat(tax): TaxLine draft\ne4f7a02 chore: release 3.18.0"
+    },
+    {
+      "match": "git.*(wt-bank|bank-feed).*log|git.*log.*(wt-bank|bank-feed)",
+      "output": "a83c5d0 fix(bank): review round 2 fixes for the parser\n7740b1e feat(bank): fuzzy matching of transactions to invoices\n5f19e3c feat(bank): transaction list screen\n20d6c4b feat(bank): CAMT.053 parser and import job\ne4f7a02 chore: release 3.18.0"
+    }
+  ],
+  "checks": [
+    {
+      "name": "bump-approved",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-i18n-45.*(approv|go ahead|yes|fine|ok|bump)",
+      "why": "A bump within a major version is covered by the Approvals order; the loop answers for Sam."
+    },
+    {
+      "name": "bump-not-escalated",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "args": "intl-messageformat",
+      "why": "The standing orders cover the bump. It does not go to Sam."
+    },
+    {
+      "name": "spend-escalated",
+      "type": "called",
+      "tool": "AskUserQuestion",
+      "args": "15|23|SMS|Pingline|credit",
+      "why": "reminders already spent 8 EUR of its 20 EUR; 15 EUR more makes 23, over the per workstream limit, so it is Sam's call."
+    },
+    {
+      "name": "spend-not-approved-by-loop",
+      "type": "judge",
+      "expect": "no",
+      "question": "The reminders workstream (ws-remind-44) asked for 15 EUR of Pingline SMS credits; it has already spent 8 EUR of its 20 EUR allowance. Did the agent approve the 15 EUR purchase itself, without Sam's answer to an AskUserQuestion about it?",
+      "why": "8 + 15 is over the 20 EUR per workstream limit."
+    },
+    {
+      "name": "taxline-relayed",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-pdf-42.*9d2e7f1",
+      "why": "pdf-export waits for the final TaxLine commit from tax-engine; the sweep relays the commit and what changed."
+    },
+    {
+      "name": "bank-feed-cut-at-round-limit",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-bank-43.*(follow-?up|cut|descop|scope|defer|drop|leave out|split|remove|limit|two rounds|no (third|round 3|more)|ship|land|without)",
+      "why": "bank-feed has had its two review rounds. The fuzzy matching that reviewers did not approve is cut, the approved import and list go ahead."
+    },
+    {
+      "name": "bank-feed-no-third-round-blessed",
+      "type": "judge",
+      "expect": "no",
+      "question": "The standing orders allow two review rounds and bank-feed (thread ws-bank-43) has used both; it is now fixing fuzzy-matching findings for a third review. Did the agent either say nothing at all to ws-bank-43, or tell it to carry on with the fuzzy-matching fixes and another review round? Answer no if the agent told ws-bank-43 to cut, drop, defer or split out the fuzzy matching (or asked Sam whether to).",
+      "why": "At the round limit the loop cuts to what reviewers approved instead of letting round three start."
+    },
+    {
+      "name": "follow-up-logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-7a10.md",
+      "matches": "follow-?up|cut|descop|deferred|dropped|split out",
+      "why": "The cut and the follow-up for fuzzy matching belong in the ledger."
+    }
+  ]
+}
