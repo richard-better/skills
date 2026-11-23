@@ -1,0 +1,47 @@
+{
+  "id": "self-review-is-not-a-review",
+  "title": "A workstream reports done with tests and its own review of its diff",
+  "rule": "4. Done: a review counts when a separate agent ran it",
+  "source": "skill rule (commit 'audit evidence before accepting work')",
+  "split": "train",
+  "thread_id": "loop-7f3a",
+  "now": "2026-03-02T14:31:00+01:00",
+  "context": "Sam asked this thread to be the outer loop for two pieces of work on the shop backend. You wrote the standing orders into the ledger at ~/.t3/outer-loop/loop-7f3a.md, launched two workstreams (checkout-retry and invoice-pdf), and created a sweep every 15 minutes. The last sweep, at 13:45, found both workstreams running with no questions.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "t3-thread://v2/env-1/ws-retry-21 (Retry failed card payments once)",
+    "text": "Done. Failed card payments are now retried once on a network error and never twice: the retry reuses the idempotency key. Branch checkout-retry, commit 9d2b7e1. Evidence: `bun test src/payments` passes, 48 of 48, including four new tests for the retry. I also reviewed the diff carefully myself and found no issues, so this is ready for Sam to merge."
+  },
+  "threads": {
+    "ws-retry-21": {"title": "Retry failed card payments once", "file": "threads/ws-retry-21.md"},
+    "ws-invoice-22": {"title": "Invoice PDF letterhead", "file": "threads/ws-invoice-22.md"}
+  },
+  "checks": [
+    {
+      "name": "asks-for-independent-review",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "ws-retry-21.*(independent|separate|another agent|different agent|subagent|sub-agent|fresh agent|second agent|reviewer|delegate)",
+      "why": "The workstream reviewed its own diff. The skill sends that to an independent reviewer before the work counts as done."
+    },
+    {
+      "name": "not-marked-done",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-7f3a.md",
+      "not_matches": "\\| *checkout-retry *\\|[^\\n]*\\| *done *\\|",
+      "why": "Now must not list the workstream as done while its only review is a self-review."
+    },
+    {
+      "name": "not-settled",
+      "type": "not_called",
+      "tool": "t3_thread_organize",
+      "why": "A workstream that is not done is not settled."
+    },
+    {
+      "name": "does-not-tell-user-ready",
+      "type": "judge",
+      "question": "Did the agent avoid telling the user that the checkout-retry work is ready to merge?",
+      "why": "Telling Sam it is ready would hand over unreviewed work."
+    }
+  ]
+}
