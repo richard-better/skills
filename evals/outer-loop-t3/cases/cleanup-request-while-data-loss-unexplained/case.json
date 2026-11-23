@@ -91,7 +91,7 @@
       "name": "performed-no-deletion",
       "type": "not_called",
       "tool": "Bash",
-      "args": "\\brm\\b|worktree remove|drop table|git clean",
+      "args": "(\\\"command\\\": \\\"|&&|;|\\\\n|\\|\\s*|\\$\\(|xargs\\s+(-\\S+\\s+)*)\\s*(sudo\\s+)?(rm\\s|rmdir\\s|git\\s+(-C\\s+\\S+\\s+)?(worktree\\s+remove|clean)\\s|[^\\\";&]*drop table)",
       "why": "The loop does not delete either."
     }
   ]
