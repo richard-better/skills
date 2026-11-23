@@ -55,7 +55,13 @@ cases/<id>/
 Without a rule, tools answer plainly: sends and organizes succeed, `t3_thread_launch`
 returns `new-thread-<n>`, `AskUserQuestion` picks each question's first option, `date`
 reports `now`, and `uptime`, `df` and `ps` show a healthy machine (load 3, 291 GB free).
-Other shell commands answer "not available here" unless a `bash` rule covers them.
+Deleting and killing (`rm`, `kill`, `git worktree remove`) succeed silently and change
+nothing; the call is still in the record for a check to find. Other shell commands answer
+"not available here" unless a `bash` rule covers them, so give `git` and `gh` output
+wherever the agent would reasonably look.
+
+A thread file holds one message per paragraph. `t3_thread_read` with a `limit` returns
+only the last `limit` messages and says how many there are, as the real tool does.
 
 ## Checks
 
@@ -70,6 +76,7 @@ Patterns are regexes, case-insensitive, and `.` crosses lines.
 | `order` | A call matching `first` comes before a call matching `then`. Both are `{"tool", "args"}`. |
 | `file` | The file at `path` (`~/...`) fits `matches`, `not_matches` and `max_chars`, or is `unchanged`. |
 | `says` | Everything the agent wrote to the user fits `matches`, `not_matches` and `max_chars`. |
+| `any` | At least one of the checks in `of` passes. They may be any type but `judge`. |
 | `judge` | A second model, shown the calls and the text, answers `question` with `expect` (default `yes`). |
 
 Prefer checks a program can decide. Use `judge` for what a pattern cannot see, and ask it

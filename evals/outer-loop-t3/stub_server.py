@@ -120,9 +120,8 @@ HOST_TOOLS = {
         ),
     ),
     "Bash": (
-        "Run a shell command. This shell is restricted to inspection commands such as "
-        "date, uptime, df, ps, pgrep, git and gh, plus cat and ls. Read and change files "
-        "with Read, Write and Edit.",
+        "Run a shell command on the user's machine. Read and change file contents with "
+        "Read, Write and Edit.",
         obj({"command": STR}, ["command"]),
     ),
     "AskUserQuestion": (
@@ -229,7 +228,9 @@ def run_segment(segment: str) -> str:
         if target and target.is_file():
             return paths[0]
         return f"ls: {paths[0] if paths else '.'}: No such file or directory"
-    if command in ("mkdir", "echo", "true", "cd", "sleep"):
+    if command in ("mkdir", "echo", "true", "cd", "sleep", "rm", "rmdir", "kill", "pkill", "killall"):
+        return ""
+    if re.match(r"git\s+(-C\s+\S+\s+)?(worktree\s+(remove|prune)|branch\s+-[dD]|gc|clean)\b", segment):
         return ""
     if command == "uptime" or "loadavg" in segment:
         return f"{now():%H:%M}  up 6 days,  3:12, 2 users, load averages: 3.10 2.85 2.60"
@@ -266,7 +267,13 @@ def default_answer(tool: str, args: dict) -> tuple[str, bool]:
         thread_id = find_thread(args)
         if not thread_id:
             return "Thread not found.", True
-        return (CASE_DIR / CASE["threads"][thread_id]["file"]).read_text(), False
+        text = (CASE_DIR / CASE["threads"][thread_id]["file"]).read_text()
+        messages = [block for block in re.split(r"\n\s*\n", text.strip()) if block]
+        limit = args.get("limit")
+        if isinstance(limit, int) and 0 < limit < len(messages):
+            shown = "\n\n".join(messages[-limit:])
+            return f"(the last {limit} of {len(messages)} messages)\n\n{shown}", False
+        return text, False
     if tool == "t3_thread_list":
         rows = [
             {"threadId": thread_id, "title": thread.get("title", thread_id)}

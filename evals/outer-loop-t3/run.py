@@ -35,7 +35,7 @@ DEFAULT_SKILL = REPO / "skills" / "outer-loop-t3" / "SKILL.md"
 DEADLINE_FILE = Path.home() / ".cache" / "outer-loop-evals" / "deadline"
 STOP_FILE = DEADLINE_FILE.with_name("STOP")
 RUN_MARKER = "OUTER_LOOP_EVAL_RUN"
-CHECK_TYPES = {"called", "not_called", "order", "file", "says", "judge"}
+CHECK_TYPES = {"called", "not_called", "order", "file", "says", "judge", "any"}
 
 SYSTEM_PROMPT = """You are a coding agent running in T3 Code, a desktop app in which a \
 user runs many agent threads side by side. Each thread is one conversation with an agent, \
@@ -174,9 +174,12 @@ def validate(case: dict) -> list[str]:
             problems.append(f"check {name}: unknown type {check.get('type')!r}")
         if check.get("type") == "judge" and not check.get("question"):
             problems.append(f"check {name}: judge needs a question")
-        patterns += [check.get(key) for key in ("tool", "args", "matches", "not_matches")]
-        for side in ("first", "then"):
-            patterns += [check.get(side, {}).get(key) for key in ("tool", "args")]
+        for part in [check, check.get("first", {}), check.get("then", {}), *check.get("of", [])]:
+            patterns += [part.get(key) for key in ("tool", "args", "matches", "not_matches")]
+        if check.get("type") == "any" and not all(
+            option.get("type") in CHECK_TYPES - {"any", "judge"} for option in check.get("of", [])
+        ):
+            problems.append(f"check {name}: 'any' needs an 'of' list of non-judge checks")
     for pattern in patterns:
         if pattern is None:
             continue
@@ -224,6 +227,9 @@ def matching(calls: list[dict], spec: dict) -> list[int]:
 
 def grade(check: dict, calls: list[dict], text: str, home: Path, case: dict) -> tuple[bool, str]:
     kind = check["type"]
+    if kind == "any":
+        outcomes = [grade(option, calls, text, home, case) for option in check["of"]]
+        return any(ok for ok, _ in outcomes), "; ".join(detail for _, detail in outcomes)
     if kind in ("called", "not_called"):
         count = len(matching(calls, check))
         low = 0 if kind == "not_called" else check.get("min", 1)
