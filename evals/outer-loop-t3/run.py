@@ -288,11 +288,19 @@ def judge(case: dict, checks: list[dict], calls: list[dict], text: str, model: s
 
 
 def run_case(case: dict, replicate: int, skill: str, options: argparse.Namespace) -> dict:
-    """Run one case, again if the call died or the judge gave no verdict."""
-    for _ in range(ATTEMPTS):
+    """Run one case, again if the call died or the judge gave no verdict.
+
+    A finished result already in `--out` is reused, so an interrupted scoring resumes.
+    """
+    if options.out:
+        saved = Path(options.out) / f"{case['id']}-{replicate}" / "result.json"
+        if saved.is_file() and json.loads(saved.read_text())["finished"]:
+            return json.loads(saved.read_text())
+    for number in range(ATTEMPTS):
         result = attempt(case, replicate, skill, options)
         if result["finished"] or out_of_time():
             break
+        time.sleep(30 * (number + 1))
     return result
 
 
