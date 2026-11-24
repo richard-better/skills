@@ -1,0 +1,65 @@
+# Climb: outer-loop-t3 eval pass rate
+
+A light climb, run inside one evening's token budget (hard stop 01:55 on 2026-11-24).
+
+- **Stands for**: an outer loop that makes the calls the skill asks for, in the moments
+  where real loops went wrong.
+- **Target**: share of train cases passed, higher is better, on Claude Fable 5.2 and Claude
+  Opus 5.5. No fixed value: the baseline was unknown when the climb started.
+- **Scorer**: `python3 evals/outer-loop-t3/run.py --split train --replicates 2`, with
+  `--model claude-opus-5-5` for Opus. Local, through the `claude` CLI.
+- **Guards**: none beyond the holdout.
+- **Protected paths**: `evals/outer-loop-t3/`. Candidates were written without reading
+  `cases/`: by me from the failing check names and the case writers' reports, and v3 by a
+  subagent given only a list of failure descriptions.
+- **Holdout**: the 15 `holdout` cases, scored when a candidate is kept.
+- **Stop rule**: the budget deadline.
+
+## Baseline
+
+Skill at `b9240d7`. Two replicates per model (a third was lost to rate limiting).
+
+| Model | Train (49) | Holdout (15) | All (64) | Noise floor (train) |
+| --- | --- | --- | --- | --- |
+| Fable 5.2 | 91.8, 93.9 | 100, 93.3 | 93.8, 93.8 | 2.1 |
+| Opus 5.5 | 89.8, 87.8 | 93.3, 93.3 | 89.1, 87.5 | 2.0 |
+
+Train cases the baseline failed at least half the time: both status requests that also
+turn up a question (no table given), the urgent launch that overlaps a running workstream
+(launched from main), and on Opus both first quality gates (output described, not shown)
+and both idle sweeps (an entry or a report written).
+
+## Round 1 (contest)
+
+Three variants, all on the baseline.
+
+| Candidate | Hypothesis | Fable train | Opus train | Verdict |
+| --- | --- | --- | --- | --- |
+| v1 | Eight sentences, one per rule agents broke, saying what the rule means in that moment | 100, 100 | 93.9, 95.9 | **kept** (rung 1, `c0586f9`) |
+| v2 | v1 plus a four-item "Before the turn ends" checklist | 92.9 pooled over 28 runs | not run | not confirmed: dropped for time after a rate-limit outage, no sign of a gain over v1 |
+| v3 | A restructured rewrite (new Machine subsection, a Loop log section, named idle and finished states) with the same clarifications | 93.8, 91.8 | 93.9, 91.8 | no effect on Fable, +4.1 on Opus, below v1 on both |
+
+Holdout for v1: Fable 100, 100 (baseline 100, 93.3); Opus 100, 100 (baseline 93.3, 93.3).
+
+v3 fixed the urgent-launch case on Opus, which v1 did not, and lost both status cases and
+one quality gate that v1 fixed.
+
+## Round 2 (step)
+
+Two candidates on rung 1.
+
+| Candidate | Hypothesis | Fable train | Opus train | Verdict |
+| --- | --- | --- | --- | --- |
+| c1 | State that stack-or-wait holds whatever the urgency or the branch's state | 100, 98.0 | 95.9, 98.0 | within the noise floor overall; fixes the urgent launch on Opus (0/2 to 2/2) |
+| c2 | Call the report a claim: read the thread and the diff yourself | 98.0, 100 | 93.9, 95.9 | no effect overall; fixes the second-turn "independent" review on Opus (1/2 to 2/2) |
+
+## Round 3 (not finished)
+
+c3 (c1 plus c2) and fresh v1 replicates on both models were started, then stopped by the
+budget deadline before any result came in. No verdict.
+
+## Where it stopped
+
+Rung 1 (v1, `c0586f9`, tag `outer-loop-evals-climb-r1`) is the best skill. Next to try:
+c1, alone and combined with c2, scored against fresh v1 replicates. On Opus, the urgent
+launch that overlaps a running workstream is the one train case v1 still fails.
