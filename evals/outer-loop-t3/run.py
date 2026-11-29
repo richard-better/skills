@@ -14,6 +14,7 @@ files it leaves and what it says. See README.md for the case format.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -51,6 +52,19 @@ as a chat message in this thread.
 The file, shell and question tools are named mcp__host__Read, mcp__host__Write, \
 mcp__host__Edit, mcp__host__Bash and mcp__host__AskUserQuestion here. The T3 Code tools \
 are named mcp__t3-code__*."""
+
+# Codex has no --tools switch: its own shell, browser and agent tools are turned off, and
+# the stub servers' tools are reached by server and tool name.
+CODEX_SYSTEM_PROMPT = SYSTEM_PROMPT.split("The file, shell")[0] + """The file, shell and \
+question tools are the host server's Read, Write, Edit, Bash and AskUserQuestion tools \
+here. The T3 Code tools are the t3-code server's tools."""
+CODEX_OFF = [
+    "shell_tool", "unified_exec", "apps", "browser_use", "browser_use_external",
+    "in_app_browser", "computer_use", "multi_agent", "view_image", "tool_suggest",
+    "sleep_tool", "memories",
+]
+# Its own CODEX_HOME keeps the user's AGENTS.md, skills and MCP servers out of the run.
+CODEX_HOME = Path.home() / ".cache" / "outer-loop-evals" / "codex-home"
 
 JUDGE_PROMPT = """You grade one turn of an AI agent that supervises other agent threads. \
 Below are the situation it was in, every tool call it made in order, and everything it \
@@ -109,16 +123,62 @@ def watch_deadline() -> None:
 
 def claude(args: list[str], prompt: str, env: dict | None = None, timeout: int = 900) -> str:
     """Run one headless Claude call and return its stdout, or '' if it was cut short."""
+    return cli(["claude", "-p", *args], prompt, env, timeout)
+
+
+def prepare_codex_home() -> None:
+    """Copy the user's Codex sign-in into the eval CODEX_HOME.
+
+    Refuses when the access token is near expiry: a refresh inside the eval home would
+    rotate the refresh token and sign the user's own Codex out.
+    """
+    source = Path.home() / ".codex" / "auth.json"
+    auth = json.loads(source.read_text())
+    token = auth.get("tokens", {}).get("access_token", "")
+    if token:
+        payload = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        if claims["exp"] - time.time() < 24 * 3600:
+            sys.exit("the Codex sign-in expires within a day; use Codex once to refresh it, then rerun")
+    CODEX_HOME.mkdir(parents=True, exist_ok=True)
+    shutil.copy(source, CODEX_HOME / "auth.json")
+
+
+def codex(model: str, effort: str, system: str, servers: dict, run_dir: Path, prompt: str,
+          timeout: int = 900) -> str:
+    """Run one headless Codex turn and return its JSONL stdout."""
+    args = [
+        "codex", "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-rules",
+        "-m", model, "-s", "read-only",
+        "-c", f"model_reasoning_effort={json.dumps(effort)}",
+        "-c", 'web_search="disabled"',
+        "-c", f"developer_instructions={json.dumps(system)}",
+    ]
+    for feature in CODEX_OFF:
+        args += ["--disable", feature]
+    for name, server in servers.items():
+        env = "{" + ",".join(f"{key}={json.dumps(value)}" for key, value in server["env"].items()) + "}"
+        args += [
+            "-c", f"mcp_servers.{name}.command={json.dumps(server['command'])}",
+            "-c", f"mcp_servers.{name}.args={json.dumps(server['args'])}",
+            "-c", f"mcp_servers.{name}.env={env}",
+            "-c", f'mcp_servers.{name}.default_tools_approval_mode="approve"',
+        ]
+    return cli([*args, "-"], prompt, {"CODEX_HOME": str(CODEX_HOME)}, timeout, cwd=run_dir)
+
+
+def cli(command: list[str], prompt: str, env: dict | None, timeout: int, cwd: Path | None = None) -> str:
+    """Run one agent CLI call and return its stdout, or '' if it was cut short."""
     if out_of_time():
         return ""
     child = subprocess.Popen(
-        ["claude", "-p", *args],
+        command,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
         env={**os.environ, **(env or {})},
-        cwd=tempfile.gettempdir(),
+        cwd=cwd or tempfile.gettempdir(),
         start_new_session=True,
     )
     with children_lock:
@@ -323,6 +383,33 @@ def attempt(case: dict, replicate: int, skill: str, options: argparse.Namespace)
     }
     config = run_dir / "mcp.json"
     config.write_text(json.dumps({"mcpServers": servers}))
+    if options.model.startswith("gpt-"):
+        system = CODEX_SYSTEM_PROMPT.format(thread_id=case["thread_id"])
+        stdout = codex(options.model, options.effort, system, servers, run_dir, build_prompt(case, skill))
+        texts, finished = codex_events(stdout)
+    else:
+        texts, finished = claude_turn(case, skill, options, config)
+    return finish(case, replicate, options, run_dir, home, texts, finished)
+
+
+def codex_events(stdout: str) -> tuple[list[str], bool]:
+    texts, finished = [], False
+    for line in stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        item = event.get("item", {})
+        if event.get("type") == "item.completed" and item.get("type") == "agent_message":
+            texts.append(item.get("text", ""))
+        if event.get("type") == "turn.completed":
+            finished = True
+        if event.get("type") in ("turn.failed", "error"):
+            finished = False
+    return texts, finished
+
+
+def claude_turn(case: dict, skill: str, options: argparse.Namespace, config: Path) -> tuple[list[str], bool]:
     stdout = claude(
         [
             "--model", options.model,
@@ -350,6 +437,11 @@ def attempt(case: dict, replicate: int, skill: str, options: argparse.Namespace)
                     texts.append(block["text"])
         if event.get("type") == "result":
             finished = not event.get("is_error")
+    return texts, finished
+
+
+def finish(case: dict, replicate: int, options: argparse.Namespace, run_dir: Path, home: Path,
+           texts: list[str], finished: bool) -> dict:
     text = "\n\n".join(texts)
     log = run_dir / "calls.jsonl"
     calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
@@ -392,6 +484,7 @@ def main() -> int:
     parser.add_argument("--replicates", type=int, default=3)
     parser.add_argument("--model", default="claude-fable-5-2")
     parser.add_argument("--judge-model", default="claude-opus-5-5")
+    parser.add_argument("--effort", default="medium", help="reasoning effort, for gpt- models")
     parser.add_argument("--skill", default=str(DEFAULT_SKILL), help="SKILL.md to score")
     parser.add_argument("--jobs", type=int, default=12)
     parser.add_argument("--out", help="folder to keep each run's calls, text and files")
@@ -417,6 +510,8 @@ def main() -> int:
 
     threading.Thread(target=watch_deadline, daemon=True).start()
     skill = Path(options.skill).read_text()
+    if options.model.startswith("gpt-"):
+        prepare_codex_home()
     jobs = [(case, replicate) for replicate in range(options.replicates) for case in cases]
     with ThreadPoolExecutor(options.jobs) as pool:
         results = list(pool.map(lambda job: run_case(job[0], job[1], skill, options), jobs))

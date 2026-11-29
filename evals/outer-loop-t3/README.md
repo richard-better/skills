@@ -14,7 +14,12 @@ python3 evals/outer-loop-t3/run.py --cases <id> --replicates 1 --show --out /tmp
 python3 evals/outer-loop-t3/run.py --validate --split all
 ```
 
-Runs use the `claude` CLI and its signed-in account. To cap spend by time, write a Unix
+Runs use the `claude` CLI and its signed-in account. A `--model` starting with `gpt-` (for
+example `gpt-6.2-sol` or `gpt-6.2-astra`, with `--effort`, default `medium`) runs through
+`codex exec` instead, in its own `CODEX_HOME` at `~/.cache/outer-loop-evals/codex-home` with a
+copy of the Codex sign-in, so your `AGENTS.md`, skills and MCP servers stay out of the run.
+It refuses to start when that sign-in expires within a day, since a refresh inside the copy
+would sign your own Codex out. The judge stays on `claude`. To cap spend by time, write a Unix
 time to `~/.cache/outer-loop-evals/deadline`: no call starts after it, and running calls
 are killed when it passes.
 
