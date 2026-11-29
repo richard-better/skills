@@ -32,6 +32,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 CASES = HERE / "cases"
 DEFAULT_SKILL = REPO / "skills" / "outer-loop-t3" / "SKILL.md"
+HOME = "/Users/sam"
+SKILL_HOME = HOME + "/.claude/skills/outer-loop-t3"
 DEADLINE_FILE = Path.home() / ".cache" / "outer-loop-evals" / "deadline"
 STOP_FILE = DEADLINE_FILE.with_name("STOP")
 RUN_MARKER = "OUTER_LOOP_EVAL_RUN"
@@ -201,6 +203,7 @@ def build_prompt(case: dict, skill: str) -> str:
         turn = f"[Message from thread {trigger['from']}]\n\n{trigger['text']}"
     return (
         "<skill name=\"outer-loop-t3\">\n"
+        f"Base directory for this skill: {SKILL_HOME}\n\n"
         f"{skill}\n"
         "</skill>\n\n"
         "The skill above is loaded in this thread. This conversation is long and its "
@@ -309,6 +312,10 @@ def attempt(case: dict, replicate: int, skill: str, options: argparse.Namespace)
     home = run_dir / "home"
     files = case["dir"] / "files"
     shutil.copytree(files, home) if files.is_dir() else home.mkdir()
+    # The skill's other files (references/ and the like), where Claude Code installs them.
+    skill_dir = Path(options.skill).parent
+    installed = home / SKILL_HOME.removeprefix(HOME + "/")
+    shutil.copytree(skill_dir, installed, ignore=shutil.ignore_patterns("SKILL.md"), dirs_exist_ok=True)
     env = {"EVAL_RUN_DIR": str(run_dir), "EVAL_CASE_DIR": str(case["dir"])}
     servers = {
         name: {"command": sys.executable, "args": [str(HERE / "stub_server.py"), name], "env": env}

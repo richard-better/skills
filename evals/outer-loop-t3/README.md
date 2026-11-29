@@ -19,7 +19,9 @@ time to `~/.cache/outer-loop-evals/deadline`: no call starts after it, and runni
 are killed when it passes.
 
 The agent under test sees only the skill, the case's `context` and `trigger`, and the
-stub tools. It never sees the checks, so candidates for a better skill must not read
+stub tools. The skill's other files, such as `references/`, sit in the fake home at
+`/Users/sam/.claude/skills/outer-loop-t3/`, named as its base directory the way Claude
+Code does, so the agent can read them. It never sees the checks, so candidates for a better skill must not read
 `cases/` either: the holdout split only means something while the skill is written without
 it.
 
