@@ -22,9 +22,10 @@ Separate work gets a new one.
 
 ## Moments with their own rules
 
-Each moment below has its rules in a file next to this one. When the moment
-comes, read the file before you act, every time: this file does not repeat
-them.
+Each moment below has its rules in a file in `references/`, in this skill's
+base directory. When the moment comes, open the file with your file-reading
+tool before you act, in this turn, even if you read it earlier: compaction
+drops earlier reads, and this file does not repeat the rules.
 
 | Moment | Read |
 | --- | --- |
