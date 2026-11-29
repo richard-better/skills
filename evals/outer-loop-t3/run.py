@@ -152,6 +152,10 @@ def codex(model: str, effort: str, system: str, servers: dict, run_dir: Path, pr
     args = [
         "codex", "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-rules",
         "-m", model, "-s", "workspace-write",
+        # Writable: only the scratch workspace. Not $TMPDIR or /tmp, where the graded run
+        # folder (fake home, call log) lives.
+        "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+        "-c", "sandbox_workspace_write.exclude_slash_tmp=true",
         "-c", f"model_reasoning_effort={json.dumps(effort)}",
         "-c", 'web_search="disabled"',
         "-c", f"developer_instructions={json.dumps(system)}",
