@@ -101,3 +101,25 @@ Both fixed the urgent launch on Opus (0/2 to 2/2). f50a lost the idle sweeps on 
 first quality gate passed on metrics (0/2), the reviewer overturn (0/2) and the done
 report that corrects an earlier claim (0/2); both lost settling a done thread another
 still needs, on both models.
+
+## Round 6 (split into reference files)
+
+The scorer changed: the runner now installs the skill's other files at
+`/Users/sam/.claude/skills/outer-loop-t3/` and names that base directory (`e105738`), so
+v1 was re-scored in the same round. `split1` (`f317b11`) keeps the role, ledger, asking
+and reporting in a 93-line `SKILL.md` (about 750 words) and moves the sweep, standing
+orders, launch, done, reviewer and lessons rules word for word into `references/`, each
+behind a "read it in this turn" pointer. A first pointer ("read the file before you act")
+was skipped in both smoke runs; naming compaction as the reason fixed that.
+
+| Candidate | Fable train | Opus train | Verdict |
+| --- | --- | --- | --- |
+| v1 | 100, 100 | 91.8, 93.9 | |
+| split1 | 100, 100 | 98.0, 95.9 | **kept** on main: Fable equal, Opus +4.1, above the 2.0 floor |
+
+Opus opened no reference file in 51 of 98 runs and still scored higher; Fable opened one
+in 95 of 98. The split fixed the urgent launch on Opus (0/2 to 2/2) and lost the
+second-turn "independent" review (1/2 to 0/2).
+
+From here on the agent under test is GPT-6.2 Sol and GPT-6.2 Astra, through `codex exec`
+(`f0e51f1`), at medium effort, with the Opus judge unchanged.
