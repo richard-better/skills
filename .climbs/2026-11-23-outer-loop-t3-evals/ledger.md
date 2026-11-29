@@ -81,3 +81,23 @@ the question tool, 0/2 against 1/2), with single-run losses on the approved-clea
 freeze and the second-turn "independent" review. The likeliest cause is the cut reasons
 in "Asking the user" ("so the thread shows it is waiting", "the other workstreams keep
 running"), untested.
+
+## Round 5 (50-line rewrites)
+
+Two rewrites to at most 50 lines, written blind to `cases/` from the skill and this
+ledger: `f50a` by Claude Opus 5.5 (505 words, prose, includes the c1 and c2 ideas) and
+`f50b` by GPT-6.2 Sol (470 words, telegraphic; its frontmatter description was restored
+before scoring). Train, two replicates, compared against round 4's v1 scores from the same
+session.
+
+| Candidate | Words | Fable train | Opus train | Verdict |
+| --- | --- | --- | --- | --- |
+| v1 (rung 1) | 1,920 | 100, 100 | 95.9, 93.9 | best |
+| f50a | 505 | 89.8, 95.9 | 83.7, 87.8 | worse on both |
+| f50b | 470 | 98.0, 93.9 | 91.8, 91.8 | worse: -4.1 Fable, -3.1 Opus; Opus equal to cut1 at a quarter of its length |
+
+Both fixed the urgent launch on Opus (0/2 to 2/2). f50a lost the idle sweeps on Opus
+(0/2 twice) and the small addition routed to a running workstream. f50b lost on Opus the
+first quality gate passed on metrics (0/2), the reviewer overturn (0/2) and the done
+report that corrects an earlier claim (0/2); both lost settling a done thread another
+still needs, on both models.
