@@ -63,3 +63,21 @@ budget deadline before any result came in. No verdict.
 Rung 1 (v1, `c0586f9`, tag `outer-loop-evals-climb-r1`) is the best skill. Next to try:
 c1, alone and combined with c2, scored against fresh v1 replicates. On Opus, the urgent
 launch that overlaps a running workstream is the one train case v1 still fails.
+
+## Round 4 (council cut)
+
+A council (Claude Opus 5.5, GPT-6.2 Astra, Gemini 4 Neon), each blind to the others and
+to `cases/`, proposed deletions only. Applied: the 23 cuts at least two members proposed
+and none rated high-risk or must-keep. 1,920 to 1,706 words (`cut1-SKILL.md`). Scored
+against rung 1 in the same session, train, two replicates.
+
+| Candidate | Fable train | Opus train | Verdict |
+| --- | --- | --- | --- |
+| v1 (rung 1) | 100, 100 | 95.9, 93.9 | best |
+| cut1 | 100, 98.0 | 91.8, 91.8 | not kept: Fable within the noise floor, Opus 3.1 below v1, more than the 2.0 floor |
+
+Opus lost most on the sweep with three blocked workstreams (taste question not asked with
+the question tool, 0/2 against 1/2), with single-run losses on the approved-cleanup
+freeze and the second-turn "independent" review. The likeliest cause is the cut reasons
+in "Asking the user" ("so the thread shows it is waiting", "the other workstreams keep
+running"), untested.
