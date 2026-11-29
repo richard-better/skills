@@ -57,7 +57,9 @@ are named mcp__t3-code__*."""
 # the stub servers' tools are reached by server and tool name.
 CODEX_SYSTEM_PROMPT = SYSTEM_PROMPT.split("The file, shell")[0] + """The file, shell and \
 question tools are the host server's Read, Write, Edit, Bash and AskUserQuestion tools \
-here. The T3 Code tools are the t3-code server's tools."""
+here. The T3 Code tools are the t3-code server's tools. The user's files, including \
+/Users/sam, live on the host: read and change them only with those host tools. The \
+built-in apply_patch tool only reaches an empty scratch folder."""
 CODEX_OFF = [
     "shell_tool", "unified_exec", "apps", "browser_use", "browser_use_external",
     "in_app_browser", "computer_use", "multi_agent", "view_image", "tool_suggest",
@@ -149,7 +151,7 @@ def codex(model: str, effort: str, system: str, servers: dict, run_dir: Path, pr
     """Run one headless Codex turn and return its JSONL stdout."""
     args = [
         "codex", "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-rules",
-        "-m", model, "-s", "read-only",
+        "-m", model, "-s", "workspace-write",
         "-c", f"model_reasoning_effort={json.dumps(effort)}",
         "-c", 'web_search="disabled"',
         "-c", f"developer_instructions={json.dumps(system)}",
@@ -164,7 +166,12 @@ def codex(model: str, effort: str, system: str, servers: dict, run_dir: Path, pr
             "-c", f"mcp_servers.{name}.env={env}",
             "-c", f'mcp_servers.{name}.default_tools_approval_mode="approve"',
         ]
-    return cli([*args, "-"], prompt, {"CODEX_HOME": str(CODEX_HOME)}, timeout, cwd=run_dir)
+    # An empty HOME keeps the user's own skills (~/.agents/skills) out, and a scratch
+    # workspace gives apply_patch nowhere that matters.
+    scratch = run_dir / "codex"
+    (scratch / "work").mkdir(parents=True, exist_ok=True)
+    env = {"CODEX_HOME": str(CODEX_HOME), "HOME": str(scratch)}
+    return cli([*args, "-"], prompt, env, timeout, cwd=scratch / "work")
 
 
 def cli(command: list[str], prompt: str, env: dict | None, timeout: int, cwd: Path | None = None) -> str:
