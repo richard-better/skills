@@ -123,3 +123,21 @@ second-turn "independent" review (1/2 to 0/2).
 
 From here on the agent under test is GPT-6.2 Sol and GPT-6.2 Astra, through `codex exec`
 (`f0e51f1`), at medium effort, with the Opus judge unchanged.
+
+## Round 7 (split on GPT-6.2 Sol and Astra)
+
+Agent under test through `codex exec` at medium effort, Opus judge. The first attempt was
+discarded: Codex's read-only sandbox told the agent the machine was read-only, so Astra
+never wrote the ledger (0 of 98 runs), and an inherited `HOME` exposed the owner's own
+skills (fixed in `81c10c6`; the sandbox was then narrowed to a scratch folder in
+`4f9b06e`). No run changed a graded file without a logged Write or Edit.
+
+| Candidate | Sol train (4) | Sol holdout (2) | Astra train (4) | Astra holdout (2) |
+| --- | --- | --- | --- | --- |
+| v1 | 98.0, 95.9, 93.9, 95.9 | 100, 100 | 75.5, 79.6, 69.4, 67.3 | 66.7, 66.7 |
+| split1 | 87.8, 95.9, 91.8, 93.9 | 93.3, 93.3 | 77.6, 85.7, 75.5, 71.4 | 66.7, 66.7 |
+
+On Sol the split is 3 points lower on train, within the 4 to 8 point spread, and one case
+per run lower on holdout. On Astra it is within noise. Both models read reference files in
+every run, `lessons.md` in about half of them. Astra's failures in both versions are
+mostly ledger entries it does not write ("in-ledger", "logged").
