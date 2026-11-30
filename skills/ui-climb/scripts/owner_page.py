@@ -30,7 +30,9 @@ Spec (paths absolute, boxes in image pixels as [x0, y0, x1, y1]):
              "crops": [[x0, y0, x1, y1]]},
             {"n": 11, "shot": "cards", "title": "Card surface", "body": "...",
              "choices": [["brand", "Brand cards"], ["dark", "Dark cards"]], "rec": "dark",
-             "boxes": [[...]]}],
+             "boxes": [[...]]},
+            {"n": 12, "rec": "yes", "group": "Concepts", "title": "Plate T",
+             "body": "A new idea, not built yet.", "sketch": "/abs/sketch-12.png"}],
   "missing": "States the shots did not show."
 }
 
@@ -40,12 +42,17 @@ builds, and the reply reads "11 dark". `before_boxes` pairs with `boxes` by inde
 when nothing moved, and give `[]` when the element is new. Each spot gets its own close-up at a
 readable zoom; spots near each other share one, and `crops` overrides them. Shots must be the
 clean captures, with nothing drawn on them; a shot's before and after share one crop.
+
+An item with nothing to point at yet, such as a new concept, has no `shot` or `boxes`: it gets
+no highlight and no close-up, and can carry a rough `sketch` image instead, captioned as not
+built. Items with a `group` are listed under that heading after the ones grouped by answer.
 """
 
 import argparse
 import base64
 import html
 import json
+import mimetypes
 import struct
 import sys
 from pathlib import Path
@@ -88,7 +95,7 @@ def image_size(path):
 def src_for(path, embed):
     if not embed:
         return path
-    mime = "image/png" if path.lower().endswith(".png") else "image/jpeg"
+    mime = mimetypes.guess_type(path)[0] or "image/png"
     return f"data:{mime};base64,{base64.b64encode(Path(path).read_bytes()).decode()}"
 
 
@@ -99,7 +106,7 @@ def union(boxes):
 def window(u, w, h):
     """A close-up around a union box: readable zoom, clamped to the image."""
     bw, bh = u[2] - u[0] + 2 * PAD, u[3] - u[1] + 2 * PAD
-    cw = min(max(bw, MIN_W), MAX_W, w)
+    cw = min(max(bw, MIN_W), w) if bw > MAX_W else min(max(bw, MIN_W), MAX_W, w)
     ch = min(max(bh, MIN_H), h)
     x0 = u[0] - PAD if bw > cw else (u[0] + u[2]) / 2 - cw / 2
     y0 = (u[1] + u[3]) / 2 - ch / 2
@@ -112,11 +119,12 @@ def spots(it):
     """Pair each after box with its before box; each spot is the union of the pair."""
     before = it.get("before_boxes")
     out = []
-    for i, b in enumerate(it["boxes"]):
+    for i, b in enumerate(it.get("boxes", [])):
         pair = [b] + ([before[i]] if before and i < len(before) else [])
         out.append(union(pair))
-    if before and len(before) > len(it["boxes"]):
-        out += before[len(it["boxes"]) :]
+    n = len(it.get("boxes", []))
+    if before and len(before) > n:
+        out += before[n:]
     return out
 
 
@@ -194,7 +202,9 @@ def tool(key):
 
 def score_cards(sc):
     """One card per rubric group ("General: build" groups under "General"), each subject a row
-    with its median large and every reviewer as a dot on a shared scale."""
+    with its median large and every reviewer as a dot on a shared scale. A group with more than
+    four subjects (a product against its references) gets one line per subject, the first one
+    (the product) in colour."""
     e = html.escape
     cols = sc["columns"]
     mi = next((i for i, c in enumerate(cols) if c.lower() == "median"), None)
@@ -226,6 +236,7 @@ def score_cards(sc):
         )
         if target is not None:
             axis += f'<span class="tlabel" style="left:{x(target)}">target {target}</span>'
+        dense = len(subjects) > 4
         rows = []
         for si, (subject, vals) in enumerate(subjects):
             med = vals[mi] if mi is not None else None
@@ -235,19 +246,21 @@ def score_cards(sc):
             for i, c in reviewers:
                 k = seen.get(str(vals[i]), 0)
                 seen[str(vals[i])] = k + 1
-                dy = 0 if k == 0 else (-1) ** k * 13 * ((k + 1) // 2)
+                dy = 0 if k == 0 else (-1) ** k * ((k + 1) // 2)
                 dots.append(
-                    f'<span class="dot" style="left:{x(vals[i])};margin-top:{dy}px" title="{e(c)} {e(str(vals[i]))}"></span>'
+                    f'<span class="dot" style="left:{x(vals[i])};--k:{dy}" title="{e(c)} {e(str(vals[i]))}"></span>'
                 )
             dots = "".join(dots)
             med_dot = f'<span class="med" style="left:{x(med)}"></span>' if med is not None else ""
             who = " · ".join(f"{e(c)} {e(str(vals[i]))}" for i, c in reviewers)
+            tone = ("s1 lead" if si == 0 else "s0") if dense else f"s{si % 6 + 1}"
             rows.append(
-                f'<div class="srow s{si % 6 + 1}"><div class="subj">{e(subject or name)}</div>'
+                f'<div class="srow {tone}"{f' title="{who}"' if dense else ""}><div class="subj">{e(subject or name)}</div>'
                 f'<div class="track">{grid}{target_line}{dots}{med_dot}</div>'
                 f'<div class="medv">{e(str(med)) if med is not None else ""}</div><div class="who">{who}</div></div>'
             )
-        cards.append(f'<div class="scard"><h4>{badge}{e(name)}</h4><div class="axis">{axis}</div>{"".join(rows)}</div>')
+        axis = f'<div class="axis"><div>{axis}</div></div>' if dense else f'<div class="axis">{axis}</div>'
+        cards.append(f'<div class="scard{" dense" if dense else ""}"><h4>{badge}{e(name)}</h4>{axis}{"".join(rows)}</div>')
     return f'<div class="scards">{"".join(cards)}</div>'
 
 
@@ -267,7 +280,10 @@ def build(spec, embed):
         shots[s["id"]] = shot
     items = sorted(spec["items"], key=lambda it: it["n"])
     for it in items:
-        if it["shot"] not in shots:
+        if it.get("shot") is None:
+            if it.get("boxes") or it.get("before_boxes"):
+                sys.exit(f"item {it['n']}: boxes need a shot")
+        elif it["shot"] not in shots:
             sys.exit(f"item {it['n']}: unknown shot {it['shot']!r}")
         allowed = [c[0] for c in it["choices"]] if it.get("choices") else list(labels)
         if it["rec"] not in allowed:
@@ -315,10 +331,10 @@ def build(spec, embed):
     )
     views = []
     for s in shots.values():
-        on = [it for it in items if it["shot"] == s["id"]]
+        on = [it for it in items if it.get("shot") == s["id"] and spots(it)]
         gutter = "".join(
-            f'<a class="gbadge" href="#fix-{it["n"]}" data-n="{it["n"]}" data-y="{(spots(it) or [[0, 0, 0, 0]])[0][1] / s["h"] * 100:.4f}" '
-            f'style="top:{(spots(it) or [[0, 0, 0, 0]])[0][1] / s["h"] * 100:.4f}%">{it["n"]}</a>'
+            f'<a class="gbadge" href="#fix-{it["n"]}" data-n="{it["n"]}" data-y="{spots(it)[0][1] / s["h"] * 100:.4f}" '
+            f'style="top:{spots(it)[0][1] / s["h"] * 100:.4f}%">{it["n"]}</a>'
             for it in on
         )
         views.append(
@@ -332,16 +348,22 @@ def build(spec, embed):
 
     # Cards: contests first, then grouped by recommendation.
     def card(it):
-        s = shots[it["shot"]]
-        wins, more = crops_for(it, s["w"], s["h"])
+        s = shots.get(it.get("shot"))
+        wins, more = crops_for(it, s["w"], s["h"]) if s and spots(it) else ([], 0)
         closeups = "".join(compare(s, c, [it], it["n"]) for c in wins)
+        sketch = (
+            f'<figure class="sketch"><img src="{src_for(it["sketch"], embed)}" alt="Sketch of {e(it["title"])}">'
+            '<figcaption>Sketch, not built yet</figcaption></figure>'
+            if it.get("sketch") else ""
+        )
         more_note = f'<p class="muted">+{more} more spots, highlighted on the full shot.</p>' if more else ""
         opts = it.get("choices") or answers
         buttons = "".join(f'<button data-v="{v}" class="{v}">{e(lab)}</button>' for v, lab in opts)
         return (
-            f'<article class="fix" id="fix-{it["n"]}" data-n="{it["n"]}" data-shot="{e(it["shot"])}">'
-            f'<div class="head"><span class="num">{it["n"]}</span><b>{it["title"]}</b></div>'
-            f'<div class="closeups">{closeups}</div>{more_note}<p>{it["body"]}</p>'
+            f'<article class="fix" id="fix-{it["n"]}" data-n="{it["n"]}"'
+            + (f' data-shot="{e(it["shot"])}"' if s and spots(it) else "")
+            + f'><div class="head"><span class="num">{it["n"]}</span><b>{it["title"]}</b></div>'
+            f'{sketch}<div class="closeups">{closeups}</div>{more_note}<p>{it["body"]}</p>'
             + (f'<p class="note"><b>My call:</b> {it["note"]}</p>' if it.get("note") else "")
             + (f'<p class="who">{it["who"]}</p>' if it.get("who") else "")
             + f'<div class="dec">{buttons}</div></article>'
@@ -349,12 +371,19 @@ def build(spec, embed):
 
     sections = []
     contests = [it for it in items if it.get("choices")]
+    named = {}
+    for it in items:
+        if it.get("group") and not it.get("choices"):
+            named.setdefault(it["group"], []).append(it)
     if contests:
         sections.append(f'<h3 class="group"><span class="chip contest">Contest</span>{len(contests)}</h3>' + "".join(map(card, contests)))
     for value, label in answers:
-        group = [it for it in items if not it.get("choices") and it["rec"] == value]
+        group = [it for it in items if not it.get("choices") and not it.get("group") and it["rec"] == value]
         if group:
             sections.append(f'<h3 class="group"><span class="chip {value}">{label}</span>{len(group)}</h3>' + "".join(map(card, group)))
+
+    for name, group in named.items():
+        sections.append(f'<h3 class="group"><span class="chip named">{e(name)}</span>{len(group)}</h3>' + "".join(map(card, group)))
 
     missing = f'<h3>What the shots did not show</h3><p class="muted">{spec["missing"]}</p>' if spec.get("missing") else ""
     parts.append(
@@ -410,6 +439,17 @@ h3{font-size:13px;font-weight:600;margin:16px 0 8px}
 .dot,.med{position:absolute;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
 .dot{width:8px;height:8px;border:1.5px solid var(--c);background:var(--surf);opacity:.8}
 .med{width:14px;height:14px;background:var(--c);box-shadow:0 0 0 3px var(--surf)}
+.dot{margin-top:calc(var(--k,0) * var(--step,13px))}
+.dense{--lw:34%;--step:13px}
+.dense .srow{grid-template-columns:var(--lw) minmax(0,1fr) 34px;grid-template-areas:"subj track medv";align-items:center;padding:2px 0;border-top:0}
+.dense .axis{display:grid;grid-template-columns:var(--lw) minmax(0,1fr) 34px;gap:0 12px;position:static;height:auto}
+.dense .axis>div{grid-column:2;position:relative;height:16px}
+.dense .track{height:38px;margin:0}
+.dense .subj{color:var(--mut);line-height:1.25;overflow-wrap:anywhere}
+.dense .lead .subj{color:var(--fg);font-weight:600}
+.dense .medv{font-size:15px;color:var(--mut)}.dense .lead .medv{color:var(--fg)}
+.dense .who{display:none}
+.s0{--c:color-mix(in srgb,var(--fg) 45%,transparent)}
 .s1{--c:var(--chart-1,#4f8cff)}.s2{--c:var(--chart-2,#3ecf8e)}.s3{--c:var(--chart-3,#a1a1aa)}
 .s4{--c:var(--chart-4,#f5a524)}.s5{--c:var(--chart-5,#c084fc)}.s6{--c:var(--chart-6,#ff6b6b)}
 .scorenote{margin:18px 0 0;font-size:13px;line-height:1.6;color:var(--mut);max-width:70ch}
@@ -484,7 +524,11 @@ html:not(.hl) .hs{display:none}
 .chip.contest{background:color-mix(in srgb,var(--mark) 18%,transparent);color:var(--mark)}
 .fix{padding:12px 0;border-top:1px solid var(--line);scroll-margin:calc(var(--tb,0px) + 12px)}
 .fix .head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
-.closeups{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.closeups{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}.closeups:empty{display:none}
+.sketch{margin:0 0 8px;border:1px dashed var(--line);border-radius:var(--r);padding:10px;background:var(--surf);text-align:center}
+.sketch img{display:block;max-width:100%;max-height:220px;margin:0 auto}
+.sketch figcaption{font-size:11px;color:var(--mut);margin-top:6px}
+.chip.named{color:var(--fg);background:var(--sel)}
 .fix p{margin:0 0 3px}.note{font-size:13px;color:var(--mut)}.note b{color:var(--fg);font-weight:600}
 .dec,.reply,.hint{display:none}
 .js .dec{display:inline-flex;gap:2px;margin-top:8px;padding:3px;border-radius:10px;background:var(--surf);border:1px solid var(--line)}
@@ -563,7 +607,7 @@ function reply() {
 function select(n, from) {
   sel = sel === n && from !== 'list' ? null : n;
   const f = $(`#fix-${n}`);
-  if (sel != null && f.dataset.shot !== shot) { shot = f.dataset.shot; show(); } else sync();
+  if (sel != null && f.dataset.shot && f.dataset.shot !== shot) { shot = f.dataset.shot; show(); } else sync();
   if (sel != null && from !== 'list') f.scrollIntoView({block: 'nearest', behavior: 'smooth'});
 }
 // Slider: drag anywhere on a two-image compare.
@@ -615,7 +659,7 @@ new ResizeObserver(() => root.style.setProperty('--tb', tb.offsetHeight + 'px'))
 addEventListener('resize', layoutGutter);
 Promise.all($$('img').map(i => i.decode().catch(() => {}))).then(layoutGutter);
 setCmp(root.dataset.cmp); setHl(true); setPage('fixes');
-if (innerWidth > 720) { const f = $('.fix'); sel = +f.dataset.n; shot = f.dataset.shot; }
+if (innerWidth > 720) { const f = $('.fix'); sel = +f.dataset.n; shot = f.dataset.shot || shot; }
 show();
 })();
 """

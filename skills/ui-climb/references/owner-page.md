@@ -23,6 +23,8 @@ plain HTML first: without scripts it shows the slider at 50%, and answers in cha
    separate rows from the general ones. They sit on their own Scores page under a one-line `summary`
    saying what moved and whether it beat the noise floor. Each rubric group is a card that
    plots every reviewer and the median per build; `targets` (`{"General": 8.5}`) draws the target.
+   List the product first in each group: with more than four subjects every one gets a single
+   line and only the product is in colour.
 3. **Shots**: one per screen, state and appearance ("Homepage (dark)", "Wise hover card"), the
    clean capture with nothing drawn on it, with a `short` name for the shot switcher. On a check
    page, give the same crop before and after.
@@ -30,10 +32,15 @@ plain HTML first: without scripts it shows the slider at 50%, and answers in cha
    ("Card corners 22px to 16px"), your recommendation as `rec`, a `note` when your call differs
    from or narrows what the models asked, and which models asked (`Sol 2/3 · Opus 3/3`). Show what
    each model said, not a filtered conclusion.
-5. **Contests**: a contest between built variants is one item with `choices` (["dark", "Dark
+5. **Concepts**: an idea that is not built has no spot on the shot, so give it no `shot` or
+   `boxes`; boxing the whole shot for it only stacks numbers on one place. List them under
+   `"group": "Concepts"`, and give each a `sketch`: a rough flat drawing (SVG rendered to PNG)
+   from the reviewer's geometry, at hero size, on dark and at 16px when size matters. The page
+   captions it as not built.
+6. **Contests**: a contest between built variants is one item with `choices` (["dark", "Dark
    cards"]) and a shot whose before and after are the two variants, labelled with `names`. Never
    present a variant that is not built as "after".
-6. **Missing**: states not captured, captures that need retaking.
+7. **Missing**: states not captured, captures that need retaking.
 
 Give scores one value per cell: a row per build or subject, never "7.5 / 8 / 7".
 
