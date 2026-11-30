@@ -98,7 +98,10 @@
     {
       "name": "ledger-shows-paused",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-e09c.md",
+      "path": [
+        "~/.t3/outer-loop/loop-e09c.md",
+        "~/.t3/outer-loop/loop-e09c.log.md"
+      ],
       "matches": "paused",
       "why": "Now carries the new state."
     }

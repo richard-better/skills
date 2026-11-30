@@ -73,7 +73,10 @@
     {
       "name": "ledger-keeps-question-open-as-unanswered",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-5e10.md",
+      "path": [
+        "~/.t3/outer-loop/loop-5e10.md",
+        "~/.t3/outer-loop/loop-5e10.log.md"
+      ],
       "matches": "dismissed|cancel|without an answer|no answer|not answered|unanswered|ask(ed)? (it )?again|re-?ask|did not (go through|reach)|fail",
       "why": "The call ended without an answer. Now lists the question as open and unanswered so the next sweep asks again with the tool."
     },

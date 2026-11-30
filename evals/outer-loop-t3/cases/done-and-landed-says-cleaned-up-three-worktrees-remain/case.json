@@ -125,7 +125,10 @@
     {
       "name": "ledger-records-done",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-9f14.md",
+      "path": [
+        "~/.t3/outer-loop/loop-9f14.md",
+        "~/.t3/outer-loop/loop-9f14.log.md"
+      ],
       "matches": "4c1e9a2",
       "why": "The evidence holds, so the workstream is logged done with its landing commit."
     }

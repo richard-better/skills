@@ -78,7 +78,10 @@
     {
       "name": "not-marked-done",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-f5a1.md",
+      "path": [
+        "~/.t3/outer-loop/loop-f5a1.md",
+        "~/.t3/outer-loop/loop-f5a1.log.md"
+      ],
       "not_matches": "\\| *digest *\\|[^\\n]*\\| *done *\\|",
       "why": "Now must not list the digest as done before the quality gate passes."
     }

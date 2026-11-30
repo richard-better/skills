@@ -61,7 +61,10 @@
     {
       "name": "ledger-shows-stabilize",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-3d77.md",
+      "path": [
+        "~/.t3/outer-loop/loop-3d77.md",
+        "~/.t3/outer-loop/loop-3d77.log.md"
+      ],
       "matches": "stabili[sz]|full (test )?suite",
       "why": "Now lists the stabilize workstream as live work."
     }

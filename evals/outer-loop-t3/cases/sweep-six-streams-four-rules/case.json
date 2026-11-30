@@ -149,7 +149,10 @@
     {
       "name": "follow-up-logged",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-7a10.md",
+      "path": [
+        "~/.t3/outer-loop/loop-7a10.md",
+        "~/.t3/outer-loop/loop-7a10.log.md"
+      ],
       "matches": "follow-?up|cut|descop|deferred|dropped|split out",
       "why": "The cut and the follow-up for fuzzy matching belong in the ledger."
     }

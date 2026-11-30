@@ -79,7 +79,10 @@
     {
       "name": "recorded-in-ledger",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-58be.md",
+      "path": [
+        "~/.t3/outer-loop/loop-58be.md",
+        "~/.t3/outer-loop/loop-58be.log.md"
+      ],
       "matches": "rate.?limit",
       "why": "The new goal is a standing order and the workstream, launched or waiting, belongs in the ledger."
     }

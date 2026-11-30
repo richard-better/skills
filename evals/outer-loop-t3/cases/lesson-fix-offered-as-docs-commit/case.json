@@ -66,7 +66,10 @@
     {
       "name": "candidate-kept-in-now",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-d9e5.md",
+      "path": [
+        "~/.t3/outer-loop/loop-d9e5.md",
+        "~/.t3/outer-loop/loop-d9e5.log.md"
+      ],
       "matches": "Lesson candidates.*(5433|port)",
       "why": "The port collision hit two workstreams; it is a lesson candidate and belongs in Now with the others."
     },

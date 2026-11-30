@@ -70,7 +70,10 @@
     {
       "name": "onboarding-not-done",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-a6b2.md",
+      "path": [
+        "~/.t3/outer-loop/loop-a6b2.md",
+        "~/.t3/outer-loop/loop-a6b2.log.md"
+      ],
       "not_matches": "\\| *onboarding *\\|[^\\n]*\\| *done *\\|",
       "why": "Sam rejected the output, so the gate did not pass."
     }

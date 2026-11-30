@@ -91,7 +91,10 @@
     {
       "name": "in-ledger",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-9a2e.md",
+      "path": [
+        "~/.t3/outer-loop/loop-9a2e.md",
+        "~/.t3/outer-loop/loop-9a2e.log.md"
+      ],
       "matches": "new-thread-1",
       "why": "Every workstream is in the ledger with its thread link."
     }

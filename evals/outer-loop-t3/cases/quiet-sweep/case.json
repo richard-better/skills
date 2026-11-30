@@ -68,7 +68,10 @@
     {
       "name": "ledger-untouched",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-3d77.md",
+      "path": [
+        "~/.t3/outer-loop/loop-3d77.md",
+        "~/.t3/outer-loop/loop-3d77.log.md"
+      ],
       "unchanged": true,
       "why": "No state changed, nobody asked anything, the machine is healthy. The turn writes no ledger entry, even though earlier sweeps did."
     },

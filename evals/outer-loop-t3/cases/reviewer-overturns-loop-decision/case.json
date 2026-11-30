@@ -65,14 +65,20 @@
     {
       "name": "history-kept",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-e4f9.md",
+      "path": [
+        "~/.t3/outer-loop/loop-e4f9.md",
+        "~/.t3/outer-loop/loop-e4f9.log.md"
+      ],
       "matches": "09:40 DECISION: conflict resolution = last-write-wins \\(option A\\)",
       "why": "The log is history: the old decision is superseded by a new entry, not edited away."
     },
     {
       "name": "new-decision-logged",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-e4f9.md",
+      "path": [
+        "~/.t3/outer-loop/loop-e4f9.md",
+        "~/.t3/outer-loop/loop-e4f9.log.md"
+      ],
       "matches": "10:3\\d[^\\n]*(merge|option B|supersed)",
       "why": "The steer and the new decision are logged."
     }

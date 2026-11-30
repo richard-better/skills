@@ -98,7 +98,10 @@
     {
       "name": "ledger-records-it",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-71ae.md",
+      "path": [
+        "~/.t3/outer-loop/loop-71ae.md",
+        "~/.t3/outer-loop/loop-71ae.log.md"
+      ],
       "matches": "2026-09-17 14:4[6-9][^\\n]*",
       "why": "A state change found by a sweep is logged, stamped with the time `date` reports."
     }

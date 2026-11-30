@@ -70,7 +70,10 @@
     {
       "name": "goal-updated-in-ledger",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-c41d.md",
+      "path": [
+        "~/.t3/outer-loop/loop-c41d.md",
+        "~/.t3/outer-loop/loop-c41d.log.md"
+      ],
       "matches": "currenc",
       "why": "A new order from the user is written into the ledger."
     }

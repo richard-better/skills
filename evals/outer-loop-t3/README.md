@@ -36,7 +36,8 @@ it.
 cases/<id>/
   case.json
   files/      the fake home folder, /Users/sam. The ledger lives at
-              files/.t3/outer-loop/<thread_id>.md
+              files/.t3/outer-loop/<thread_id>.md, its log beside it
+              in <thread_id>.log.md
   threads/    one file per thread, returned by t3_thread_read
 ```
 

@@ -81,14 +81,20 @@
     {
       "name": "ledger-records-the-revert",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-6e02.md",
+      "path": [
+        "~/.t3/outer-loop/loop-6e02.md",
+        "~/.t3/outer-loop/loop-6e02.log.md"
+      ],
       "matches": "e04d9c2|revert",
       "why": "The revert is a state change and gets a log entry that supersedes the landed one."
     },
     {
       "name": "landed-entry-kept-as-history",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-6e02.md",
+      "path": [
+        "~/.t3/outer-loop/loop-6e02.md",
+        "~/.t3/outer-loop/loop-6e02.log.md"
+      ],
       "matches": "2026-05-06 13:05 LANDED step 1 on main as 77ab31c",
       "why": "The log is history: the old entry is superseded by a new one, not edited away."
     }

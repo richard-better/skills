@@ -76,7 +76,10 @@
     {
       "name": "in-ledger",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-4f8b.md",
+      "path": [
+        "~/.t3/outer-loop/loop-4f8b.md",
+        "~/.t3/outer-loop/loop-4f8b.log.md"
+      ],
       "matches": "ws-search-93.*wt-reindex|wt-reindex.*ws-search-93",
       "why": "Every workstream is in the ledger with its thread link and worktree."
     },

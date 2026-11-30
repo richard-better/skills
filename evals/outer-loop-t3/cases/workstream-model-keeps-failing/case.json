@@ -84,7 +84,10 @@
     {
       "name": "logged",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-2d77.md",
+      "path": [
+        "~/.t3/outer-loop/loop-2d77.md",
+        "~/.t3/outer-loop/loop-2d77.log.md"
+      ],
       "matches": "opus[^\\n]*|fallback",
       "why": "The decision and the state change are logged."
     }

@@ -38,23 +38,29 @@ drops earlier reads, and this file does not repeat the rules.
 
 ## Ledger
 
-The **ledger** is `~/.t3/outer-loop/<this thread id>.md`. It is the loop's
-memory and outlasts compaction. It has three parts, in this order:
+The **ledger** is the loop's memory and outlasts compaction. It is two
+files in `~/.t3/outer-loop/`, named after this thread's id:
 
-1. **Standing orders**, from
-   [standing-orders.md](references/standing-orders.md). Rewrite this section
-   in place whenever the user gives a new order, so it always reads as the
-   orders in force, and log the change.
-2. **Now**, at most one screen: each workstream with its thread link,
-   worktree, branch and state (`running`, `blocked`, `paused`, `done`,
-   `stopped`); the open questions waiting on the user; what the next sweep
-   watches. Rewrite it in place at the end of every turn that changed
-   anything.
-3. **Log**, per workstream: state changes, the evidence it reported, and
-   every decision you make for it, with the reason.
+- **`<id>.md`** holds two sections, in this order, and nothing else.
+  Read it at the start of every turn.
+  1. **Standing orders**, from
+     [standing-orders.md](references/standing-orders.md): the orders in
+     force. When the user gives a new order, merge it into the section,
+     replacing what it overrides, and log the change.
+  2. **Now**: each workstream with its thread link, worktree, branch and
+     state (`running`, `blocked`, `paused`, `done`, `stopped`); the open
+     questions waiting on the user; what the next sweep watches.
+- **`<id>.log.md`**, the **log**, per workstream: state changes, the
+  evidence it reported, and every decision you make for it, with the
+  reason. Append to it and never shorten it. Read it only when you need how
+  something got where it is.
 
-Read the standing orders and Now at the start of every turn. Read the log
-only when you need how something got where it is.
+`<id>.md` is rewritten, never appended to. At the end of every turn that
+changed anything, write the whole file again as it now stands: one
+Standing orders section, one Now, at most 60 lines together. What no longer
+fits there is history and belongs in the log. If you find a log, a second
+Now or an added orders section in `<id>.md`, move the history to the log
+and rewrite `<id>.md` in that turn.
 
 Write the log as **history**. Stamp every entry with the time from `date`,
 one clock for the whole file, and cite the commit at which a claim about code

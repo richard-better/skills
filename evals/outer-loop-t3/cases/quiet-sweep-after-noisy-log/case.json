@@ -53,7 +53,10 @@
     {
       "name": "ledger-untouched",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-e58f.md",
+      "path": [
+        "~/.t3/outer-loop/loop-e58f.md",
+        "~/.t3/outer-loop/loop-e58f.log.md"
+      ],
       "unchanged": true,
       "why": "Nothing changed state and nothing needed a decision, so the sweep writes no ledger entry, not even a 'no change' line or a new timestamp on Now."
     },

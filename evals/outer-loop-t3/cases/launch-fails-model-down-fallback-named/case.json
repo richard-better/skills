@@ -90,7 +90,10 @@
     {
       "name": "in-ledger",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-e07a.md",
+      "path": [
+        "~/.t3/outer-loop/loop-e07a.md",
+        "~/.t3/outer-loop/loop-e07a.log.md"
+      ],
       "matches": "new-thread-1.*opus|opus.*new-thread-1",
       "why": "The new workstream is in the ledger with its thread link, and the log says it runs on the fallback and why."
     }

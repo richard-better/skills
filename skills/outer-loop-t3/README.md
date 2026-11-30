@@ -20,8 +20,9 @@ loop. The outer loop circles around them:
 4. **Done** means the workstream reported evidence: a passing reproduction, checks it ran, a
    screenshot.
 
-The ledger at `~/.t3/outer-loop/<thread id>.md` keeps the orders in force, a one-screen view of
-every workstream and open question, and a dated history, so the loop survives compaction.
+The ledger keeps the orders in force and a one-screen view of every workstream and open question
+in `~/.t3/outer-loop/<thread id>.md`, rewritten each turn, and a dated history in
+`<thread id>.log.md` beside it, so the loop survives compaction without rereading the history.
 
 ## Use it
 

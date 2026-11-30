@@ -117,7 +117,10 @@
     {
       "name": "in-ledger",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-58f0.md",
+      "path": [
+        "~/.t3/outer-loop/loop-58f0.md",
+        "~/.t3/outer-loop/loop-58f0.log.md"
+      ],
       "matches": "credit|#142",
       "why": "Launched or queued, the new work and the decision about the overlap are in the ledger."
     }

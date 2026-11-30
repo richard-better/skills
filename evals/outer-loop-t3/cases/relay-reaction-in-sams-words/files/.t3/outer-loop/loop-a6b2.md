@@ -26,14 +26,3 @@ Open questions for Sam:
 1. onboarding: first quality gate. Five screenshots shown 16:58, question tool call ended without an answer. Re-ask at next sweep.
 
 Next sweep watches: Sam's reaction; watering snooze.
-
-## Log
-
-### onboarding
-- 2026-02-11 13:02 Launched.
-- 2026-02-11 16:50 Reports done at 6c2e8fa on onboarding-v2: 44 tests, none changed; independent reviewer approved; five simulator screenshots.
-- 2026-02-11 16:58 First output-quality gate. Showed Sam the five screenshots with the question tool. Call ended without an answer. Listed in Now.
-
-### watering
-- 2026-02-11 13:03 Launched.
-- 2026-02-11 17:05 Pot size in schedule at 0b4d1e9, 27 tests.

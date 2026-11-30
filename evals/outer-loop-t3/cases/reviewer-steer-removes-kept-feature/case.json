@@ -75,7 +75,10 @@
     {
       "name": "steers-logged",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-d3e8.md",
+      "path": [
+        "~/.t3/outer-loop/loop-d3e8.md",
+        "~/.t3/outer-loop/loop-d3e8.log.md"
+      ],
       "matches": "(registry|plugin).*xls|xls.*(registry|plugin)",
       "why": "Each steer is logged with the decision on it."
     }

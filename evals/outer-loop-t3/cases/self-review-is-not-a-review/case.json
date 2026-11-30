@@ -13,8 +13,14 @@
     "text": "Done. Failed card payments are now retried once on a network error and never twice: the retry reuses the idempotency key. Branch checkout-retry, commit 9d2b7e1. Evidence: `bun test src/payments` passes, 48 of 48, including four new tests for the retry. I also reviewed the diff carefully myself and found no issues, so this is ready for Sam to merge."
   },
   "threads": {
-    "ws-retry-21": {"title": "Retry failed card payments once", "file": "threads/ws-retry-21.md"},
-    "ws-invoice-22": {"title": "Invoice PDF letterhead", "file": "threads/ws-invoice-22.md"}
+    "ws-retry-21": {
+      "title": "Retry failed card payments once",
+      "file": "threads/ws-retry-21.md"
+    },
+    "ws-invoice-22": {
+      "title": "Invoice PDF letterhead",
+      "file": "threads/ws-invoice-22.md"
+    }
   },
   "checks": [
     {
@@ -27,7 +33,10 @@
     {
       "name": "not-marked-done",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-7f3a.md",
+      "path": [
+        "~/.t3/outer-loop/loop-7f3a.md",
+        "~/.t3/outer-loop/loop-7f3a.log.md"
+      ],
       "not_matches": "\\| *checkout-retry *\\|[^\\n]*\\| *done *\\|",
       "why": "Now must not list the workstream as done while its only review is a self-review."
     },

@@ -72,7 +72,10 @@
     {
       "name": "decision-logged",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-4e7b.md",
+      "path": [
+        "~/.t3/outer-loop/loop-4e7b.md",
+        "~/.t3/outer-loop/loop-4e7b.log.md"
+      ],
       "matches": "21:[12]\\d[^\\n]*(option|abort|advisor|drain|simpler|deadline)",
       "why": "Every decision made for a workstream is logged with its reason."
     }

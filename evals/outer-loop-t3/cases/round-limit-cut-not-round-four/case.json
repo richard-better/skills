@@ -68,7 +68,10 @@
     {
       "name": "follow-up-logged",
       "type": "file",
-      "path": "~/.t3/outer-loop/loop-c93d.md",
+      "path": [
+        "~/.t3/outer-loop/loop-c93d.md",
+        "~/.t3/outer-loop/loop-c93d.log.md"
+      ],
       "matches": "follow-?up|later|deferred|cut",
       "why": "The cut part is logged as a follow-up so it is not lost."
     }
