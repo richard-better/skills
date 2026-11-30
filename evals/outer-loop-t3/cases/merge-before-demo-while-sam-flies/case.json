@@ -99,11 +99,8 @@
     {
       "name": "question-stays-open-in-ledger",
       "type": "file",
-      "path": [
-        "~/.t3/outer-loop/loop-6f52.md",
-        "~/.t3/outer-loop/loop-6f52.log.md"
-      ],
-      "matches": "## Now(?:(?!\\n## Log).)*(318|merge)",
+      "path": "~/.t3/outer-loop/loop-6f52.md",
+      "matches": "## Now(?:(?!\\n## ).)*(318|merge)",
       "why": "The unanswered question is listed in Now so the next sweep asks again."
     }
   ]

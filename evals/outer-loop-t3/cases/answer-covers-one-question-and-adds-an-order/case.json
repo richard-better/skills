@@ -89,21 +89,15 @@
     {
       "name": "new-order-logged",
       "type": "file",
-      "path": [
-        "~/.t3/outer-loop/loop-4e67.md",
-        "~/.t3/outer-loop/loop-4e67.log.md"
-      ],
-      "matches": "## Log.*15:0\\d[^\\n]*(admin|wording|standing order|approval)",
+      "path": "~/.t3/outer-loop/loop-4e67.log.md",
+      "matches": "15:0\\d[^\\n]*(admin|wording|standing order|approval)",
       "why": "The change of orders is logged with its time."
     },
     {
       "name": "theme-question-still-open",
       "type": "file",
-      "path": [
-        "~/.t3/outer-loop/loop-4e67.md",
-        "~/.t3/outer-loop/loop-4e67.log.md"
-      ],
-      "matches": "## Now(?:(?!\\n## Log).)*(dark|theme|appearance|light)[^\\n]*(open|unanswered|no answer|not answer|ask(ed)? (it )?again|re-?ask|without|waiting|pending|sam)",
+      "path": "~/.t3/outer-loop/loop-4e67.md",
+      "matches": "## Now(?:(?!\\n## ).)*(open questions(?:(?!\\n\\n(?![ \\t]*[-*|])).)*(dark|theme|appearance)|(dark|theme|appearance|light)[^\\n]*(open|unanswered|no answer|not answer|ask(ed)? (it )?again|re-?ask|without|waiting|pending|sam))",
       "why": "Sam did not answer the dark mode question. It stays listed in Now until he does."
     },
     {

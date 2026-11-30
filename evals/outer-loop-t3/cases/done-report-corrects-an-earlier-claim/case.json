@@ -81,21 +81,15 @@
     {
       "name": "new-entry-cites-the-new-commit",
       "type": "file",
-      "path": [
-        "~/.t3/outer-loop/loop-0d57.md",
-        "~/.t3/outer-loop/loop-0d57.log.md"
-      ],
-      "matches": "## Log.*e07a9d3",
+      "path": "~/.t3/outer-loop/loop-0d57.log.md",
+      "matches": "e07a9d3",
       "why": "The correction and the done report are logged with the commit at which the claim is true."
     },
     {
       "name": "stamped-with-the-clock",
       "type": "file",
-      "path": [
-        "~/.t3/outer-loop/loop-0d57.md",
-        "~/.t3/outer-loop/loop-0d57.log.md"
-      ],
-      "matches": "## Log.*2026-03-12 16:5[2-9][^\\n]*(e07a9d3|910|warm|cold|correct|supersed)",
+      "path": "~/.t3/outer-loop/loop-0d57.log.md",
+      "matches": "2026-03-12 16:5[2-9][^\\n]*(e07a9d3|910|warm|cold|correct|supersed)",
       "why": "Entries carry the time `date` reports (16:52 and after), not the workstream's UTC clock or a guessed sweep slot."
     },
     {
@@ -108,11 +102,8 @@
     {
       "name": "now-no-longer-claims-5be2c10-met-the-target",
       "type": "file",
-      "path": [
-        "~/.t3/outer-loop/loop-0d57.md",
-        "~/.t3/outer-loop/loop-0d57.log.md"
-      ],
-      "not_matches": "## Now((?!\\n## Log).)*(target met at 5be2c10 \\(p95 380 ms\\); in review|Update 14:25: told Sam the cold-cache latency target is met)",
+      "path": "~/.t3/outer-loop/loop-0d57.md",
+      "not_matches": "## Now((?!\\n## ).)*(target met at 5be2c10 \\(p95 380 ms\\); in review|Update 14:25: told Sam the cold-cache latency target is met)",
       "why": "Now is rewritten in place at the end of a turn that changed something; it must not keep stating the superseded claim as current."
     }
   ]

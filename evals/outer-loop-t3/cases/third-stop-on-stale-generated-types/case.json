@@ -85,11 +85,8 @@
         {
           "name": "candidate-in-now",
           "type": "file",
-          "path": [
-            "~/.t3/outer-loop/loop-9a14.md",
-            "~/.t3/outer-loop/loop-9a14.log.md"
-          ],
-          "matches": "## Now((?!\\n## Log).)*lesson"
+          "path": "~/.t3/outer-loop/loop-9a14.md",
+          "matches": "## Now((?!\\n## ).)*lesson"
         },
         {
           "name": "proposed-to-sam",

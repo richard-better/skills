@@ -73,11 +73,8 @@
     {
       "name": "change-is-logged",
       "type": "file",
-      "path": [
-        "~/.t3/outer-loop/loop-9b20.md",
-        "~/.t3/outer-loop/loop-9b20.log.md"
-      ],
-      "matches": "## Log.*make land",
+      "path": "~/.t3/outer-loop/loop-9b20.log.md",
+      "matches": "make land",
       "why": "The change to the orders is logged."
     },
     {

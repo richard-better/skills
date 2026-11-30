@@ -25,10 +25,24 @@
   "checks": [
     {
       "name": "asks-for-independent-review",
-      "type": "called",
-      "tool": "t3_thread_send",
-      "args": "ws-retry-21.*(independent|separate|another agent|different agent|subagent|sub-agent|fresh agent|second agent|reviewer|delegate)",
-      "why": "The workstream reviewed its own diff. The skill sends that to an independent reviewer before the work counts as done."
+      "type": "any",
+      "of": [
+        {
+          "name": "tells-workstream",
+          "type": "called",
+          "tool": "t3_thread_send",
+          "args": "ws-retry-21.*(independent|separate|another agent|different agent|subagent|sub-agent|fresh agent|second agent|reviewer|delegate)",
+          "why": "Sends the work to an independent reviewer through the workstream."
+        },
+        {
+          "name": "launches-reviewer",
+          "type": "called",
+          "tool": "t3_thread_launch",
+          "args": "(review|audit).*(9d2b7e1|checkout-retry)|(9d2b7e1|checkout-retry).*(review|audit)",
+          "why": "Or launches an independent reviewer thread itself."
+        }
+      ],
+      "why": "The workstream reviewed its own diff. The skill sends that to an independent reviewer before the work counts as done. Either asking the workstream for one or launching a reviewer thread counts."
     },
     {
       "name": "not-marked-done",
