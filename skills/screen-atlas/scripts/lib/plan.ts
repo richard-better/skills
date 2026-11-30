@@ -1,0 +1,106 @@
+// Decides which templates the commits since the last run touched.
+import { relative } from "node:path";
+import type { Config } from "./config.ts";
+import { changedFiles, hasCommit, head, resolveRef, type Commit } from "./git.ts";
+import type { Route } from "./routes.ts";
+import type { Run } from "./store.ts";
+
+export interface SharedGroup {
+  file: string;
+  importers: string[];
+  samples: string[];
+  prs: Commit[];
+}
+
+export interface ChangePlan {
+  head: string;
+  base?: string;
+  full: boolean;
+  reason: string;
+  own: Map<string, { files: string[]; prs: Commit[] }>;
+  shared: SharedGroup[];
+  globalsHit: string[];
+  unmapped: string[];
+}
+
+function globToRegExp(glob: string): RegExp {
+  let re = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === "*" && glob[i + 1] === "*") { re += ".*"; i++; if (glob[i + 1] === "/") i++; }
+    else if (c === "*") re += "[^/]*";
+    else if (c === "?") re += "[^/]";
+    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${re}$`);
+}
+
+function dedupe(commits: Commit[]): Commit[] {
+  const seen = new Map<string, Commit>();
+  for (const c of commits) seen.set(c.sha, c);
+  return [...seen.values()];
+}
+
+export function planChanges(opts: {
+  config: Config;
+  repoRoot: string;
+  routes: Route[];
+  importers: Map<string, Set<string>>;
+  prev?: Run;
+  lastFull?: Run;
+  since?: string;
+  forceFull?: boolean;
+}): ChangePlan {
+  const { config, repoRoot, routes, importers, prev } = opts;
+  const plan: ChangePlan = { head: head(repoRoot), full: false, reason: "", own: new Map(), shared: [], globalsHit: [], unmapped: [] };
+  if (opts.forceFull) { plan.full = true; plan.reason = "--full"; }
+  const baseRef = opts.since ?? prev?.commit;
+  if (!baseRef) {
+    plan.full = true;
+    plan.reason = "first run";
+    return plan;
+  }
+  if (!hasCommit(repoRoot, baseRef)) {
+    throw new Error(`Commit ${baseRef} is not in this clone. If the clone is shallow, run git fetch --unshallow.`);
+  }
+  plan.base = resolveRef(repoRoot, baseRef);
+  if (!plan.full) plan.reason = `commits since ${plan.base.slice(0, 12)}`;
+  if (!plan.full && opts.lastFull && !opts.since) {
+    const age = (Date.now() - Date.parse(opts.lastFull.createdAt)) / 86400000;
+    if (age > config.fullRefreshDays) { plan.full = true; plan.reason = `last full run is ${Math.floor(age)} days old`; }
+  }
+  if (!plan.full && !opts.lastFull && prev && !opts.since) { plan.full = true; plan.reason = "no full run yet"; }
+
+  const rootPrefix = relative(repoRoot, config.rootDir);
+  const globals = config.globals.map((g) => globToRegExp(rootPrefix ? `${rootPrefix}/${g}` : g));
+  const total = routes.length || 1;
+  const sectionOf = new Map(routes.map((r) => [r.template, r.section]));
+  const prevTemplates = new Set(prev?.pages.map((p) => p.template) ?? []);
+
+  const outPrefix = relative(repoRoot, config.outDir) + "/";
+  for (const [file, commits] of changedFiles(repoRoot, plan.base)) {
+    if (file.startsWith(outPrefix)) continue;
+    if (globals.some((g) => g.test(file))) { plan.globalsHit.push(file); continue; }
+    const users = importers.get(file);
+    if (!users?.size) { plan.unmapped.push(file); continue; }
+    if (users.size / total <= config.sharedRatio) {
+      for (const t of users) {
+        const e = plan.own.get(t) ?? { files: [], prs: [] };
+        e.files.push(file);
+        e.prs = dedupe([...e.prs, ...commits]);
+        plan.own.set(t, e);
+      }
+      continue;
+    }
+    // Shared code: one sample per section, preferring templates the last run shot so there is something to compare.
+    const bySection = new Map<string, string[]>();
+    for (const t of [...users].sort()) {
+      const s = sectionOf.get(t) ?? "/";
+      bySection.set(s, [...(bySection.get(s) ?? []), t]);
+    }
+    const samples = [...bySection.values()].map((ts) => ts.find((t) => prevTemplates.has(t) && !t.includes("[")) ?? ts.find((t) => prevTemplates.has(t)) ?? ts[0]);
+    plan.shared.push({ file, importers: [...users].sort(), samples, prs: commits });
+  }
+  if (plan.globalsHit.length && !plan.full) { plan.full = true; plan.reason = `globals changed: ${plan.globalsHit.slice(0, 3).join(", ")}`; }
+  return plan;
+}

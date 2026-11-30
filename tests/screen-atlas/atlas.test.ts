@@ -1,0 +1,212 @@
+// screen-atlas: route discovery, the import graph, and a full crawl of a fixture app in a real browser.
+//
+// Run: cd tests/screen-atlas && bun install && bun test
+// Uses Google Chrome when it is installed (or $ATLAS_CHROMIUM); otherwise Playwright's own Chromium.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadConfig } from "../../skills/screen-atlas/scripts/lib/config.ts";
+import { ImportGraph } from "../../skills/screen-atlas/scripts/lib/graph.ts";
+import { discoverRoutes, makeMatcher, slug } from "../../skills/screen-atlas/scripts/lib/routes.ts";
+
+const HERE = import.meta.dir;
+const ATLAS = join(HERE, "../../skills/screen-atlas/scripts/atlas.ts");
+const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+function touch(root: string, files: string[]): void {
+  for (const f of files) {
+    mkdirSync(join(root, f, ".."), { recursive: true });
+    writeFileSync(join(root, f), "export default function P() { return null }\n");
+  }
+}
+
+async function routesFor(kind: string, dir: string): Promise<string[]> {
+  const cfg = join(dir, "screen-atlas.config.ts");
+  writeFileSync(cfg, `export default { routes: { kind: "${kind}", dir: "${kind === "next-pages" ? "pages" : "app"}" } };\n`);
+  return discoverRoutes(await loadConfig(cfg)).map((r) => r.template);
+}
+
+describe("route discovery", () => {
+  test("next-app drops groups, slots, private folders and intercepted routes", async () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-next-app-"));
+    touch(d, ["app/page.tsx", "app/layout.tsx", "app/(marketing)/pricing/page.tsx", "app/projects/[id]/page.tsx", "app/projects/[id]/@modal/(.)share/page.tsx",
+      "app/docs/[[...slug]]/page.mdx", "app/_lib/page.tsx", "app/api/route.ts", "app/settings/layout.tsx", "app/settings/@tabs/page.tsx"]);
+    expect((await routesFor("next-app", d)).sort()).toEqual(["/", "/docs/[[...slug]]", "/pricing", "/projects/[id]", "/settings"]);
+  });
+
+  test("next-app entry files include every wrapping layout", async () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-next-layout-"));
+    touch(d, ["app/layout.tsx", "app/settings/layout.tsx", "app/settings/team/page.tsx"]);
+    writeFileSync(join(d, "c.ts"), `export default { routes: { kind: "next-app", dir: "app" } };\n`);
+    const [r] = discoverRoutes(await loadConfig(join(d, "c.ts")));
+    expect(r.files.map((f) => f.slice(d.length + 1)).sort()).toEqual(["app/layout.tsx", "app/settings/layout.tsx", "app/settings/team/page.tsx"]);
+  });
+
+  test("next-pages skips _app, _document and api", async () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-next-pages-"));
+    touch(d, ["pages/_app.tsx", "pages/_document.tsx", "pages/index.tsx", "pages/api/hello.ts", "pages/blog/[slug].tsx", "pages/blog/index.tsx"]);
+    expect((await routesFor("next-pages", d)).sort()).toEqual(["/", "/blog", "/blog/[slug]"]);
+  });
+
+  test("expo-router merges platform files and skips layouts and +files", async () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-expo-"));
+    touch(d, ["app/_layout.tsx", "app/+not-found.tsx", "app/(tabs)/_layout.tsx", "app/(tabs)/index.tsx", "app/(tabs)/journal.tsx", "app/(tabs)/journal.web.tsx",
+      "app/note/[id].tsx", "app/api/hello+api.ts", "app/+html.tsx"]);
+    const routes = await routesFor("expo-router", d);
+    expect(routes.sort()).toEqual(["/", "/journal", "/note/[id]"]);
+  });
+
+  test("the matcher prefers static segments over dynamic ones", () => {
+    const m = makeMatcher(["/projects/[id]", "/projects/new", "/docs/[...slug]", "/[[...all]]"]);
+    expect(m("/projects/new")).toBe("/projects/new");
+    expect(m("/projects/42")).toBe("/projects/[id]");
+    expect(m("/docs/a/b")).toBe("/docs/[...slug]");
+    expect(m("/")).toBe("/[[...all]]");
+    expect(slug("/projects/[id]")).toBe("projects_id");
+    expect(slug("/")).toBe("home");
+  });
+});
+
+describe("import graph", () => {
+  test("follows relative imports, tsconfig aliases with comments, .js-to-.ts and workspace packages", () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-graph-"));
+    mkdirSync(join(d, "app/src/lib"), { recursive: true });
+    mkdirSync(join(d, "packages/ui/src"), { recursive: true });
+    writeFileSync(join(d, "app/tsconfig.json"), `{ // aliases\n "compilerOptions": { "paths": { "~/*": ["./src/*"] } }, }\n`);
+    writeFileSync(join(d, "app/src/page.tsx"), `import { a } from "./lib/a.js";\nimport B from "~/lib/b";\nimport { Button } from "@acme/ui";\nimport "react";\n`);
+    writeFileSync(join(d, "app/src/lib/a.ts"), `export * from "./c"`);
+    writeFileSync(join(d, "app/src/lib/b.tsx"), "");
+    writeFileSync(join(d, "app/src/lib/c.ts"), "");
+    writeFileSync(join(d, "packages/ui/package.json"), `{ "name": "@acme/ui", "main": "src/index.ts" }`);
+    writeFileSync(join(d, "packages/ui/src/index.ts"), `export const Button = 1;`);
+    const g = new ImportGraph(join(d, "app"), d);
+    const files = [...g.closure([join(d, "app/src/page.tsx")])].map((f) => f.slice(d.length + 1)).sort();
+    expect(files).toEqual(["app/src/lib/a.ts", "app/src/lib/b.tsx", "app/src/lib/c.ts", "app/src/page.tsx", "packages/ui/src/index.ts"]);
+  });
+});
+
+describe("crawl a fixture app", () => {
+  let app: string;
+  let server: ChildProcess;
+  let requests = "";
+  const port = 4800 + Math.floor(Math.random() * 500);
+  const env = { ...process.env, FIXTURE_PORT: String(port), ...(existsSync(CHROME) && !process.env.ATLAS_CHROMIUM ? { ATLAS_CHROMIUM: CHROME } : {}) };
+  const atlas = (...args: string[]) => execFileSync("bun", [ATLAS, ...args], { cwd: app, env, encoding: "utf8" });
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: app, encoding: "utf8" });
+  const runs = () => readdirSync(join(app, "screen-atlas/runs")).sort();
+  const lastRun = () => JSON.parse(readFileSync(join(app, "screen-atlas/runs", runs().at(-1)!), "utf8"));
+  const page = (run: any, template: string) => run.pages.find((p: any) => p.template === template);
+
+  beforeAll(async () => {
+    app = join(mkdtempSync(join(tmpdir(), "atlas-e2e-")), "app");
+    cpSync(join(HERE, "fixture"), app, { recursive: true });
+    symlinkSync(join(HERE, "node_modules"), join(app, "node_modules"));
+    writeFileSync(join(app, ".gitignore"), "node_modules\n");
+    git("init", "-q");
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", "root");
+    git("add", "-A");
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init");
+    server = spawn("bun", [join(HERE, "server.ts"), app, String(port)]);
+    server.stdout!.on("data", (b) => (requests += b));
+    for (let i = 0; i < 50 && !requests.includes("listening"); i++) await Bun.sleep(100);
+  });
+  afterAll(() => {
+    server?.kill();
+    if (app) rmSync(join(app, ".."), { recursive: true, force: true });
+  });
+  const commit = (msg: string) => { git("add", "-A"); git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg); };
+
+  test("a first run shoots every screen, its tabs and popups, and skips data-changing controls", () => {
+    const out = atlas("capture");
+    expect(out).toContain("not reached: /old, /orphan/[id]");
+    const run = lastRun();
+    expect(run.mode).toBe("full");
+    expect(run.pages.map((p: any) => p.template).sort()).toEqual(["/", "/projects", "/projects/[id]", "/settings"]);
+    expect(run.pages.every((p: any) => p.change === "new")).toBe(true);
+    expect(page(run, "/projects").shots.map((s: any) => `${s.kind}:${s.name}`)).toEqual(["page:page", "tab:Archived", "popup:Filter"]);
+    expect(page(run, "/projects/[id]").shots.map((s: any) => `${s.kind}:${s.name}`)).toEqual(["page:page", "popup:Share"]);
+    expect(page(run, "/projects").linksOut).toContain("/projects/[id]");
+    expect(page(run, "/projects/[id]").linksIn).toContain("/projects");
+    expect(run.redirects).toEqual([{ template: "/old", path: "/old", to: "/settings" }]);
+    expect(run.brokenLinks).toEqual([{ from: "/settings", to: "/projects/missing", status: 404 }]);
+    expect(requests).not.toContain("GET /deleted");
+    for (const f of ["runs.json", "history.json", "CATALOGUE.md", "atlas.html"]) expect(existsSync(join(app, "screen-atlas", f))).toBe(true);
+    expect(readFileSync(join(app, "screen-atlas/atlas.html"), "utf8")).toContain('"t":"/projects/[id]"');
+    commit("chore: atlas");
+  }, 120000);
+
+  test("a run with no commits carries every screen and writes no shots", () => {
+    const before = readdirSync(join(app, "screen-atlas/shots")).length;
+    atlas("capture");
+    const run = lastRun();
+    expect(run.mode).toBe("changes");
+    expect(run.counts).toMatchObject({ screens: 4, carried: 4, newShots: 0 });
+    expect(readdirSync(join(app, "screen-atlas/shots")).length).toBe(before);
+    commit("chore: atlas");
+  }, 120000);
+
+  test("a page's own change re-shoots only that screen and credits the PR", () => {
+    writeFileSync(join(app, "src/pages/Project.tsx"), readFileSync(join(app, "src/pages/Project.tsx"), "utf8").replace("Project detail", "Project overview"));
+    commit("feat: rename the project page (#7)");
+    expect(atlas("changes")).toMatch(/\/projects\/\[id\]\s+src\/pages\/Project\.tsx\s+\(#7\)/);
+    atlas("capture", "--summary", join(app, "..", "summary.md"));
+    const run = lastRun();
+    expect(page(run, "/projects/[id]")).toMatchObject({ change: "changed", prs: [{ pr: 7 }] });
+    expect(page(run, "/projects/[id]").diff[0]).toMatch(/^page \d/);
+    expect(page(run, "/projects").change).toBe("carried");
+    expect(readFileSync(join(app, "..", "summary.md"), "utf8")).toContain("(#7)");
+    commit("chore: atlas");
+  }, 120000);
+
+  test("a shared change samples one screen per section and escalates when they differ", () => {
+    writeFileSync(join(app, "src/components/Shell.tsx"), readFileSync(join(app, "src/components/Shell.tsx"), "utf8").replace('"Acme"', '"Acme Cloud"'));
+    commit("feat: rebrand (#8)");
+    atlas("capture");
+    const run = lastRun();
+    expect(run.shared[0]).toMatchObject({ file: "src/components/Shell.tsx", escalated: true });
+    expect(run.counts).toMatchObject({ changed: 4, carried: 0 });
+    const history = JSON.parse(readFileSync(join(app, "screen-atlas/history.json"), "utf8"));
+    expect(history["/projects/[id]"].events.map((e: any) => e.change)).toEqual(["new", "changed", "changed"]);
+    commit("chore: atlas");
+  }, 120000);
+
+  test("--only re-shoots just those templates and still link-checks the rest", () => {
+    atlas("capture", "--only", "/settings");
+    const run = lastRun();
+    expect(run.mode).toBe("only");
+    expect(page(run, "/settings").change).toBe("same");
+    expect(page(run, "/projects").change).toBe("carried");
+  }, 120000);
+
+  test("contact sheets tile a run's screens", () => {
+    const out = atlas("sheets", "--all", "--states", "--out", join(app, "..", "sheets"));
+    expect(out.trim().split("\n").length).toBe(1);
+    expect(existsSync(join(app, "..", "sheets", "sheet-00.jpg"))).toBe(true);
+  }, 60000);
+
+  test("index sweeps shots that no run references", () => {
+    const shots = join(app, "screen-atlas/shots");
+    writeFileSync(join(shots, "stray.0000000000.webp"), "x");
+    atlas("index");
+    expect(existsSync(join(shots, "stray.0000000000.webp"))).toBe(false);
+  }, 60000);
+
+  test("import turns simulator screenshots into a run with the same pool and history", () => {
+    const dir = join(app, "..", "native");
+    mkdirSync(dir, { recursive: true });
+    execFileSync("magick", ["-size", "390x844", "xc:#eee", join(dir, "journal.png")]);
+    execFileSync("magick", ["-size", "390x844", "xc:#ddd", join(dir, "journal-sheet.png")]);
+    writeFileSync(join(dir, "manifest.json"), JSON.stringify({
+      platform: "ios",
+      screens: [{ path: "/projects/p9", title: "Native project", linksOut: ["/projects"], shots: [{ file: "journal.png" }, { kind: "popup", name: "Share sheet", file: "journal-sheet.png" }] }],
+    }));
+    atlas("import", join(dir, "manifest.json"));
+    const run = lastRun();
+    expect(run.platform).toBe("ios");
+    expect(page(run, "/projects/[id]")).toMatchObject({ path: "/projects/p9", change: "changed" });
+    expect(page(run, "/projects/[id]").shots.map((s: any) => s.name)).toEqual(["page", "Share sheet"]);
+    expect(page(run, "/projects").change).toBe("carried");
+  }, 60000);
+});
