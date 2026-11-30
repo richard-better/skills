@@ -17,6 +17,9 @@ export default {
   //   { kind: "list", list: [{ template: "/projects/[id]", files: ["src/routes/project.tsx"] }] }
   routes: { kind: "next-app", dir: "app" },
 
+  // Which file variants the bundler picks (Button.web.tsx, Button.ios.tsx): "web", "ios" or "android".
+  platform: "web",
+
   // Group templates into sections on the map. Default: the first static segment.
   // section: (template: string) => template.split("/")[2] ?? "home",
 

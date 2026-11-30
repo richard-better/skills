@@ -64,6 +64,9 @@ describe("route discovery", () => {
     expect(m("/projects/42")).toBe("/projects/[id]");
     expect(m("/docs/a/b")).toBe("/docs/[...slug]");
     expect(m("/")).toBe("/[[...all]]");
+    // Segments compare from the left: the static "shop" wins over a dynamic first segment.
+    expect(makeMatcher(["/[id]/edit", "/shop/[...rest]"])("/shop/edit")).toBe("/shop/[...rest]");
+    expect(makeMatcher(["/[[...all]]", "/"])("/")).toBe("/");
     expect(slug("/projects/[id]")).toBe("projects_id");
     expect(slug("/")).toBe("home");
   });
@@ -84,6 +87,30 @@ describe("import graph", () => {
     const g = new ImportGraph(join(d, "app"), d);
     const files = [...g.closure([join(d, "app/src/page.tsx")])].map((f) => f.slice(d.length + 1)).sort();
     expect(files).toEqual(["app/src/lib/a.ts", "app/src/lib/b.tsx", "app/src/lib/c.ts", "app/src/page.tsx", "packages/ui/src/index.ts"]);
+  });
+});
+
+describe("package exports and platforms", () => {
+  test("a workspace subpath export resolves to the file it maps to", () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-exports-"));
+    mkdirSync(join(d, "app"), { recursive: true });
+    mkdirSync(join(d, "packages/ui/src/components"), { recursive: true });
+    writeFileSync(join(d, "app/page.tsx"), `import Button from "@acme/ui/button";\nimport { Card } from "@acme/ui/cards/card";\n`);
+    writeFileSync(join(d, "packages/ui/package.json"), JSON.stringify({ name: "@acme/ui", exports: { "./button": { types: "./dist/button.d.ts", import: "./src/components/Button.tsx" }, "./cards/*": "./src/components/*.tsx" } }));
+    writeFileSync(join(d, "packages/ui/src/components/Button.tsx"), "");
+    writeFileSync(join(d, "packages/ui/src/components/card.tsx"), "");
+    const files = [...new ImportGraph(join(d, "app"), d).closure([join(d, "app/page.tsx")])].map((f) => f.slice(d.length + 1)).sort();
+    expect(files).toEqual(["app/page.tsx", "packages/ui/src/components/Button.tsx", "packages/ui/src/components/card.tsx"]);
+  });
+
+  test("each platform follows its own file variant", () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-platform-"));
+    writeFileSync(join(d, "page.tsx"), `import { B } from "./Button";\nimport { I } from "./Icon";\n`);
+    for (const f of ["Button.tsx", "Button.web.tsx", "Icon.ios.tsx", "Icon.web.tsx", "Icon.native.tsx"]) writeFileSync(join(d, f), "");
+    const closure = (platform: "web" | "ios" | "android") => [...new ImportGraph(d, d, platform).closure([join(d, "page.tsx")])].map((f) => f.slice(d.length + 1)).sort();
+    expect(closure("web")).toEqual(["Button.web.tsx", "Icon.web.tsx", "page.tsx"]);
+    expect(closure("ios")).toEqual(["Button.tsx", "Icon.ios.tsx", "page.tsx"]);
+    expect(closure("android")).toEqual(["Button.tsx", "Icon.native.tsx", "page.tsx"]);
   });
 });
 

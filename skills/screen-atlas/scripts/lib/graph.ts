@@ -4,7 +4,6 @@ import { dirname, join, relative, resolve } from "node:path";
 import type { Route } from "./routes.ts";
 
 const EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".mdx", ".css", ".scss", ".sass", ".less", ".json"];
-const PLATFORM_EXTS = [".ios", ".android", ".native", ".web"];
 const PARSEABLE = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|mdx)$/;
 const IMPORT_RE =
   /(?:import|export)\s+(?:type\s+)?(?:[\w*{}\s,$]+\s+from\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)|@import\s+(?:url\()?["']([^"']+)["']/g;
@@ -83,42 +82,91 @@ function workspacePackages(repoRoot: string): Map<string, string> {
   return map;
 }
 
-function tryFile(base: string): string | undefined {
-  const candidates = [base];
-  for (const ext of EXTS) {
-    candidates.push(base + ext);
-    for (const pe of PLATFORM_EXTS) candidates.push(base + pe + ext);
-  }
+export type Platform = "web" | "ios" | "android";
+
+// The file suffixes each platform's bundler tries, best first.
+const PLATFORM_ORDER: Record<Platform, string[]> = {
+  web: [".web", ""],
+  ios: [".ios", ".native", ""],
+  android: [".android", ".native", ""],
+};
+
+const CONDITIONS: Record<Platform, string[]> = {
+  web: ["source", "browser", "import", "module", "default", "types", "require", "node"],
+  ios: ["react-native", "source", "import", "module", "default", "types", "require"],
+  android: ["react-native", "source", "import", "module", "default", "types", "require"],
+};
+
+function isFile(p: string): boolean {
+  return existsSync(p) && statSync(p).isFile();
+}
+
+function tryFile(base: string, platform: Platform): string | undefined {
+  if (isFile(base)) return base;
+  for (const ext of EXTS) for (const pe of PLATFORM_ORDER[platform]) if (isFile(base + pe + ext)) return base + pe + ext;
   // TypeScript ESM imports name the emitted .js file.
   const jsMatch = base.match(/^(.*)\.(m|c)?js$/);
-  if (jsMatch) for (const ext of [".ts", ".tsx", ".mts", ".cts"]) candidates.push(jsMatch[1] + ext);
-  for (const c of candidates) if (existsSync(c) && statSync(c).isFile()) return c;
+  if (jsMatch) for (const ext of [".ts", ".tsx", ".mts", ".cts"]) if (isFile(jsMatch[1] + ext)) return jsMatch[1] + ext;
   if (existsSync(base) && statSync(base).isDirectory()) {
-    for (const ext of EXTS) {
-      const idx = join(base, "index" + ext);
-      if (existsSync(idx)) return idx;
+    for (const ext of EXTS) for (const pe of PLATFORM_ORDER[platform]) {
+      const idx = join(base, "index" + pe + ext);
+      if (isFile(idx)) return idx;
     }
   }
   return undefined;
 }
 
-function pkgEntry(dir: string, sub: string): string | undefined {
-  if (sub) return tryFile(join(dir, sub)) ?? tryFile(join(dir, "src", sub));
+function pickTarget(value: unknown, conditions: string[]): string | undefined {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) { for (const v of value) { const t = pickTarget(v, conditions); if (t) return t; } return undefined; }
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    for (const c of conditions) if (c in obj) { const t = pickTarget(obj[c], conditions); if (t) return t; }
+  }
+  return undefined;
+}
+
+// Resolves a package.json "exports" field for "." or "./sub", with conditions and "*" patterns.
+export function exportsTarget(exportsField: unknown, sub: string, conditions: string[]): string | undefined {
+  const key = sub ? `./${sub}` : ".";
+  if (typeof exportsField === "string" || Array.isArray(exportsField)) return key === "." ? pickTarget(exportsField, conditions) : undefined;
+  if (!exportsField || typeof exportsField !== "object") return undefined;
+  const obj = exportsField as Record<string, unknown>;
+  if (!Object.keys(obj).some((k) => k.startsWith("."))) return key === "." ? pickTarget(obj, conditions) : undefined;
+  if (key in obj) return pickTarget(obj[key], conditions);
+  for (const k of Object.keys(obj).filter((k) => k.includes("*"))) {
+    const [pre, post] = k.split("*");
+    if (key.startsWith(pre) && key.endsWith(post) && key.length >= pre.length + post.length) {
+      const t = pickTarget(obj[k], conditions);
+      if (t) return t.replace("*", key.slice(pre.length, key.length - post.length));
+    }
+  }
+  return undefined;
+}
+
+function pkgEntry(dir: string, sub: string, platform: Platform): string | undefined {
   const json = readJson(join(dir, "package.json")) ?? {};
-  const exp = typeof json.exports === "string" ? json.exports : json.exports?.["."];
-  const fields = [json.source, typeof exp === "string" ? exp : exp?.import ?? exp?.default ?? exp?.types, json.module, json.main, json.types];
-  for (const f of fields) if (typeof f === "string") { const r = tryFile(join(dir, f)); if (r) return r; }
-  return tryFile(join(dir, "src", "index")) ?? tryFile(join(dir, "index"));
+  if (json.exports !== undefined) {
+    const t = exportsTarget(json.exports, sub, CONDITIONS[platform]);
+    const r = t && tryFile(join(dir, t), platform);
+    if (r) return r;
+  }
+  if (sub) return tryFile(join(dir, sub), platform) ?? tryFile(join(dir, "src", sub), platform);
+  const fields = platform === "web" ? [json.source, json.browser, json.module, json.main, json.types] : [json["react-native"], json.source, json.module, json.main, json.types];
+  for (const f of fields) if (typeof f === "string") { const r = tryFile(join(dir, f), platform); if (r) return r; }
+  return tryFile(join(dir, "src", "index"), platform) ?? tryFile(join(dir, "index"), platform);
 }
 
 export class ImportGraph {
   readonly repoRoot: string;
   private aliases: Alias[];
   private packages: Map<string, string>;
+  private platform: Platform;
   private cache = new Map<string, string[]>();
 
-  constructor(rootDir: string, repoRoot: string) {
+  constructor(rootDir: string, repoRoot: string, platform: Platform = "web") {
     this.repoRoot = repoRoot;
+    this.platform = platform;
     const tsconfig = findUp(rootDir, "tsconfig.json", repoRoot);
     this.aliases = tsconfig ? tsconfigAliases(tsconfig) : [];
     this.packages = workspacePackages(repoRoot);
@@ -126,18 +174,18 @@ export class ImportGraph {
 
   private resolveSpec(spec: string, fromFile: string): string | undefined {
     if (spec.startsWith(".") || spec.startsWith("/")) {
-      return tryFile(resolve(dirname(fromFile), spec));
+      return tryFile(resolve(dirname(fromFile), spec), this.platform);
     }
     for (const a of this.aliases) {
       if (a.wildcard ? spec.startsWith(a.prefix) : spec === a.prefix) {
         const rest = a.wildcard ? spec.slice(a.prefix.length) : "";
-        for (const t of a.targets) { const r = tryFile(join(t, rest)); if (r) return r; }
+        for (const t of a.targets) { const r = tryFile(join(t, rest), this.platform); if (r) return r; }
       }
     }
     const parts = spec.split("/");
     const name = spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
     const dir = this.packages.get(name);
-    if (dir) return pkgEntry(dir, parts.slice(spec.startsWith("@") ? 2 : 1).join("/"));
+    if (dir) return pkgEntry(dir, parts.slice(spec.startsWith("@") ? 2 : 1).join("/"), this.platform);
     return undefined;
   }
 

@@ -21,6 +21,7 @@ export interface UserConfig {
   out?: string;
   root?: string;
   routes: RouteSource;
+  platform?: "web" | "ios" | "android";
   section?: (template: string) => string;
   start?: string[];
   seeds?: string[];
@@ -92,6 +93,7 @@ export async function loadConfig(path?: string): Promise<Config> {
     out: user.out ?? "screen-atlas",
     root: user.root ?? ".",
     routes: user.routes,
+    platform: user.platform ?? "web",
     start: user.start ?? ["/"],
     seeds: user.seeds ?? [],
     skipPaths: [...DEFAULT_SKIP_PATHS, ...(user.skipPaths ?? [])],

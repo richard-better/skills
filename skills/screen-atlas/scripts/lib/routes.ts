@@ -132,23 +132,32 @@ export function isDynamic(template: string): boolean {
 interface Matcher {
   template: string;
   re: RegExp;
-  score: number;
+  ranks: number[]; // per segment: 3 static, 2 dynamic, 1 catch-all, 0 optional catch-all
+}
+
+// Routers compare templates segment by segment from the left, so "/shop/[...rest]" beats "/[id]/edit" for "/shop/edit".
+function compareRanks(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    // A template that ends here beats one that continues only with an optional catch-all.
+    const d = (b[i] ?? 0.5) - (a[i] ?? 0.5);
+    if (d) return d;
+  }
+  return 0;
 }
 
 export function makeMatcher(templates: string[]): (path: string) => string | undefined {
   const matchers: Matcher[] = templates.map((template) => {
-    let score = 0;
-    const parts = template.split("/").filter(Boolean);
+    const ranks: number[] = [];
     let pattern = "";
-    for (const p of parts) {
-      if (/^\[\[\.\.\..+\]\]$/.test(p)) pattern += "(?:/.+)?";
-      else if (/^\[\.\.\..+\]$/.test(p)) { pattern += "/.+"; score += 1; }
-      else if (/^\[.+\]$/.test(p)) { pattern += "/[^/]+"; score += 10; }
-      else { pattern += "/" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); score += 100; }
+    for (const p of template.split("/").filter(Boolean)) {
+      if (/^\[\[\.\.\..+\]\]$/.test(p)) { pattern += "(?:/.+)?"; ranks.push(0); }
+      else if (/^\[\.\.\..+\]$/.test(p)) { pattern += "/.+"; ranks.push(1); }
+      else if (/^\[.+\]$/.test(p)) { pattern += "/[^/]+"; ranks.push(2); }
+      else { pattern += "/" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); ranks.push(3); }
     }
-    return { template, re: new RegExp(`^${pattern}$`), score };
+    return { template, re: new RegExp(`^${pattern}$`), ranks };
   });
-  matchers.sort((a, b) => b.score - a.score);
+  matchers.sort((a, b) => compareRanks(a.ranks, b.ranks));
   // The root path is the empty string, so "/" and "/[[...all]]" both match it.
   return (path) => {
     const p = path === "/" ? "" : path;

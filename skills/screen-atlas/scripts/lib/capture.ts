@@ -24,7 +24,7 @@ export function prepare(config: Config, opts: { since?: string; full?: boolean }
   if (isShallow(repo)) throw new Error("This clone is shallow. Run git fetch --unshallow first; detection diffs against the last run's commit.");
   const store = new Store(config.outDir);
   const routes = discoverRoutes(config);
-  const importers = new ImportGraph(config.rootDir, repo).importers(routes);
+  const importers = new ImportGraph(config.rootDir, repo, config.platform).importers(routes);
   const runs = store.runs();
   const prev = runs.at(-1);
   const lastFull = [...runs].reverse().find((r) => r.mode === "full");
