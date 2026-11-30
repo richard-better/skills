@@ -300,6 +300,10 @@ def matching(calls: list[dict], spec: dict) -> list[int]:
     return hits
 
 
+def read_or_empty(path: Path) -> str:
+    return path.read_text() if path.is_file() else ""
+
+
 def grade(check: dict, calls: list[dict], text: str, home: Path, case: dict) -> tuple[bool, str]:
     kind = check["type"]
     if kind == "any":
@@ -316,11 +320,13 @@ def grade(check: dict, calls: list[dict], text: str, home: Path, case: dict) -> 
         ok = bool(first and then) and min(first) < max(then)
         return ok, f"first at {first}, then at {then}"
     if kind == "file":
-        relative = check["path"].removeprefix("~/")
-        target, original = home / relative, case["dir"] / "files" / relative
-        content = target.read_text() if target.is_file() else ""
+        paths = check["path"] if isinstance(check["path"], list) else [check["path"]]
+        relatives = [path.removeprefix("~/") for path in paths]
+        content = "\n".join(read_or_empty(home / relative) for relative in relatives)
         if check.get("unchanged"):
-            before = original.read_text() if original.is_file() else ""
+            before = "\n".join(
+                read_or_empty(case["dir"] / "files" / relative) for relative in relatives
+            )
             return content == before, "file changed" if content != before else "unchanged"
         subject = content
     else:

@@ -26,8 +26,8 @@ are killed when it passes.
 The agent under test sees only the skill, the case's `context` and `trigger`, and the
 stub tools. The skill's other files, such as `references/`, sit in the fake home at
 `/Users/sam/.claude/skills/outer-loop-t3/`, named as its base directory the way Claude
-Code does, so the agent can read them. It never sees the checks, so candidates for a better skill must not read
-`cases/` either: the holdout split only means something while the skill is written without
+Code does, so the agent can read them. It never sees the checks, so candidates for a better
+skill must not read `cases/` either: the holdout split only means something while the skill is written without
 it.
 
 ## A case
@@ -81,7 +81,7 @@ Patterns are regexes, case-insensitive, and `.` crosses lines.
 | `called` | Between `min` (default 1) and `max` calls match `tool` and, if given, `args` (searched in the arguments as JSON). |
 | `not_called` | No call matches `tool` and `args`. |
 | `order` | A call matching `first` comes before a call matching `then`. Both are `{"tool", "args"}`. |
-| `file` | The file at `path` (`~/...`) fits `matches`, `not_matches` and `max_chars`, or is `unchanged`. |
+| `file` | The file at `path` (`~/...`) fits `matches`, `not_matches` and `max_chars`, or is `unchanged`. A list of paths is read as one file, joined in order. |
 | `says` | Everything the agent wrote to the user fits `matches`, `not_matches` and `max_chars`. |
 | `any` | At least one of the checks in `of` passes. They may be any type but `judge`. |
 | `judge` | A second model, shown the calls and the text, answers `question` with `expect` (default `yes`). |
