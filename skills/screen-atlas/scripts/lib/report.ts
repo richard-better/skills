@@ -54,44 +54,37 @@ export function summary(run: Run, linkBase = "shots/"): string {
   const errors = suspects(run);
   const img = (p: PageRecord) => { const s = pageShot(p); return s ? `\n\n  ![${p.path}](${base}${s.file})` : ""; };
 
+  const clip = (text: string, n = 160) => (text.length > n ? text.slice(0, n - 1) + "…" : text);
   const render = (level: 0 | 1 | 2): string => {
     const c = run.counts;
     const out = [
-      `**Screen atlas \`${run.id}\`**: ${c.screens} screens, ${c.new} new, ${c.changed} changed, ${c.same} unchanged, ${c.carried} carried, ${c.gone} gone, ${c.notReached} not reached (${run.mode}: ${run.reason}).`,
+      `**Screen atlas \`${run.id}\`**: ${c.screens} screens, ${c.new} new, ${c.changed} changed, ${c.same} unchanged, ${c.carried} carried, ${c.gone} gone, ${c.notReached} not reached (${run.mode}: ${clip(run.reason, 120)}).`,
       "",
     ];
-    const cut = <T>(xs: T[]) => (level === 2 ? xs.slice(0, 40) : xs);
-    if (fresh.length) {
-      out.push(`### New (${fresh.length})`, "");
-      for (const p of cut(fresh)) out.push(`- \`${p.path}\`: ${p.title || "(no title)"}${level < 2 ? img(p) : ""}`);
-      out.push("");
-    }
-    if (changed.length) {
-      out.push(`### Changed (${changed.length})`, "");
-      for (const p of cut(changed)) {
-        const prs = prList(p.prs);
-        out.push(`- \`${p.path}\`: ${p.diff.join(", ")}${prs ? ` (${prs})` : ""}${level === 0 ? img(p) : ""}`);
-      }
-      out.push("");
-    }
-    if (level === 2 && (fresh.length > 40 || changed.length > 40)) out.push(`The lists are cut at 40. Every screen is in [CATALOGUE.md](${catalogueUrl}).`, "");
-    if (run.gone.length) out.push(`### Gone (${run.gone.length})`, "", ...run.gone.map((g) => `- \`${g.template}\` (last at \`${g.path}\`)`), "");
-    if (run.notReached.length) out.push(`### Not reached (${run.notReached.length})`, "", ...run.notReached.map((t) => `- \`${t}\``), "");
-    if (errors.length) {
-      out.push(`### Errors (${errors.length})`, "");
-      for (const e of cut(errors)) out.push(`- \`${e.path}\`: ${e.why}`);
-      out.push("");
-    }
-    if (run.brokenLinks.length) {
-      out.push(`### Broken links (${run.brokenLinks.length})`, "", ...cut(run.brokenLinks).map((b) => `- \`${b.from}\` -> \`${b.to}\` (${b.status})`), "");
-    }
+    let cutAny = false;
+    const cut = <T>(xs: T[]) => { if (level === 2 && xs.length > 40) { cutAny = true; return xs.slice(0, 40); } return xs; };
+    const section = (title: string, total: number, lines: string[]) => { if (total) out.push(`### ${title} (${total})`, "", ...lines, ""); };
+    section("New", fresh.length, cut(fresh).map((p) => `- \`${clip(p.path)}\`: ${clip(p.title || "(no title)")}${level < 2 ? img(p) : ""}`));
+    section("Changed", changed.length, cut(changed).map((p) => {
+      const prs = prList(p.prs);
+      return `- \`${clip(p.path)}\`: ${clip(p.diff.join(", "), 200)}${prs ? ` (${clip(prs, 120)})` : ""}${level === 0 ? img(p) : ""}`;
+    }));
+    section("Gone", run.gone.length, cut(run.gone).map((g) => `- \`${clip(g.template)}\` (last at \`${clip(g.path)}\`)`));
+    section("Not reached", run.notReached.length, cut(run.notReached).map((t) => `- \`${clip(t)}\``));
+    section("Errors", errors.length, cut(errors).map((e) => `- \`${clip(e.path)}\`: ${clip(e.why)}`));
+    section("Broken links", run.brokenLinks.length, cut(run.brokenLinks).map((b) => `- \`${clip(b.from)}\` -> \`${clip(b.to)}\` (${b.status})`));
+    if (cutAny) out.push(`Each list is cut at 40. Everything is in [CATALOGUE.md](${catalogueUrl}) and the run file.`, "");
     return out.join("\n");
   };
-  for (const level of [0, 1, 2] as const) {
+  for (const level of [0, 1] as const) {
     const text = render(level);
-    if (text.length <= BODY_LIMIT || level === 2) return text;
+    if (text.length <= BODY_LIMIT) return text;
   }
-  return render(2);
+  // Every line is now bounded, so this fits; the slice is a last guard.
+  const text = render(2);
+  if (text.length <= BODY_LIMIT) return text;
+  const note = `\n\nThe summary is cut here. Everything is in [CATALOGUE.md](${catalogueUrl}).\n`;
+  return text.slice(0, text.lastIndexOf("\n", BODY_LIMIT - note.length)) + note;
 }
 
 // The slice of each run the map page needs.

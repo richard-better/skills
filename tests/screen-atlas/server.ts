@@ -19,7 +19,7 @@ function layout(body: string): string {
 }
 
 const pages: Record<string, () => string> = {
-  "/": () => `<h1>${read("src/pages/Home.tsx", "heading")}</h1><p>Start at <a href="/projects">projects</a> or the <a href="/old">old settings link</a>.</p>`,
+  "/": () => `<h1>${read("src/pages/Home.tsx", "heading")}</h1><p>Start at <a href="/projects">projects</a> or the <a href="/old">old settings link</a>. <a href="/projects/gone">A removed project</a> redirects.</p>`,
   "/projects": () => `<h1>${read("src/pages/Projects.tsx", "heading")}</h1>
     <div role="tablist"><button role="tab" aria-selected="true" id="t1">Active</button><button role="tab" aria-selected="false" id="t2">Archived</button></div>
     <div id="panel">Active projects</div>
@@ -32,7 +32,11 @@ const pages: Record<string, () => string> = {
       filter.onclick = () => { const m = document.createElement("div"); m.setAttribute("role", "menu"); m.textContent = "Owner, Status"; document.body.appendChild(m);
         addEventListener("keydown", (e) => { if (e.key === "Escape") m.remove(); }, { once: true }); };
     </script>`,
-  "/settings": () => `<h1>${read("src/pages/Settings.tsx", "heading")}</h1><a href="/projects/missing">A broken link</a>`,
+  "/settings": () => `<h1>${read("src/pages/Settings.tsx", "heading")}</h1><a href="/docs/missing">A broken link</a>
+    <button aria-haspopup="menu" id="more">More</button>
+    <script>more.onclick = () => { const m = document.createElement("div"); m.setAttribute("role", "menu"); m.innerHTML = '<a href="/secret/1">Only in this menu</a>';
+      document.body.appendChild(m); addEventListener("keydown", (e) => { if (e.key === "Escape") m.remove(); }, { once: true }); };</script>`,
+  "/secret/1": () => `<h1>Secret page</h1>`,
 };
 
 createServer((req, res) => {
@@ -50,6 +54,7 @@ createServer((req, res) => {
     return;
   }
   if (path === "/old") { res.writeHead(302, { location: "/settings" }); res.end(); return; }
+  if (path === "/projects/gone") { res.writeHead(302, { location: "/projects" }); res.end(); return; }
   let body = pages[path]?.();
   const m = path.match(/^\/projects\/(p\d)$/);
   if (m) {

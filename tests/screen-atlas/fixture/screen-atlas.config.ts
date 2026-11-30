@@ -10,6 +10,8 @@ export default {
       { template: "/settings", files: ["src/pages/Settings.tsx"] },
       { template: "/old", files: ["src/pages/Settings.tsx"] },
       { template: "/orphan/[id]", files: ["src/pages/Settings.tsx"] },
+      { template: "/secret/[id]", files: ["src/pages/Settings.tsx"] },
+      { template: "/docs/[id]", files: ["src/pages/Settings.tsx"] },
     ],
   },
   viewport: { width: 800, height: 500 },

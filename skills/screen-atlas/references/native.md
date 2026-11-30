@@ -4,7 +4,7 @@ The crawler drives a browser only. For an iOS or Android app, take the screensho
 
 ## Config
 
-A native config needs only `out` and `routes`. With Expo Router, `{ kind: "expo-router", dir: "app" }` gives the templates, and `atlas.ts changes` then says which screens the commits since the last run touched. Leave out `login` and `baseUrl`.
+A native config needs `out`, `routes` and `platform` (`"ios"` or `"android"`, so imports follow `Button.ios.tsx` over `Button.tsx` the way the bundler does). With Expo Router, `{ kind: "expo-router", dir: "app" }` gives the templates, and `atlas.ts changes` then says which screens the commits since the last run touched. Leave out `login` and `baseUrl`.
 
 An app that ships on web and native gets one config per platform, with its own `out` (`screen-atlas/web`, `screen-atlas/ios`). The template is the key that pairs a screen across them.
 
@@ -40,7 +40,7 @@ An app that ships on web and native gets one config per platform, with its own `
 bun atlas.ts import shots/manifest.json --summary /tmp/atlas-summary.md
 ```
 
-`template` is optional when `path` matches one. `linksOut` takes templates or paths; read them from the screen's `router.push` and `<Link href>` calls. Set `complete: true` only when the manifest covers every screen; screens it leaves out then count as gone. Otherwise the last run's shots carry over.
+`template` is optional when `path` matches one. `linksOut` takes templates or paths; read them from the screen's `router.push` and `<Link href>` calls. Set `complete: true` only when the manifest covers every screen; screens it leaves out then count as gone. Otherwise the last run's shots carry over, and any of them that commits touched stay in the run's `pending`, so the next `changes` lists them again.
 
 ## Same state on both platforms
 

@@ -39,6 +39,15 @@ interface Entry {
   changed?: boolean;
 }
 
+// Templates left to re-shoot, each with the commits that touched it.
+export function pendingFor(plan: ChangePlan, templates: string[]): Run["pending"] {
+  return templates.sort().map((template) => {
+    const prs = [...(plan.own.get(template)?.prs ?? [])];
+    for (const g of plan.shared) if (g.importers.includes(template)) prs.push(...g.prs);
+    return { template, prs: [...new Map(prs.map((c) => [c.sha, c])).values()] };
+  });
+}
+
 function pct(share: number): string {
   const v = share * 100;
   return `${v >= 0.1 ? v.toFixed(1) : v.toFixed(2)}%`;
@@ -116,6 +125,10 @@ export async function capture(
   const redirects: Run["redirects"] = [];
   let newShots = 0;
 
+  const attempts = new Map<string, number>();
+  const MAX_ATTEMPTS = 6; // candidate paths tried per template before giving up on it
+  const hasUntried = (t: string) => (attempts.get(t) ?? 0) < MAX_ATTEMPTS && (candidates.get(t) ?? []).some((p) => !tried.has(p));
+  // `queued` holds what is waiting in the queue; a template comes back whenever a new candidate turns up for it.
   const offer = (href: string, from?: string) => {
     const path = normalizePath(href, config.baseUrl);
     if (!path || matchesAny(path, config.skipPaths)) return;
@@ -125,7 +138,7 @@ export async function capture(
     if (!list.includes(path) && list.length < 25) list.push(path);
     candidates.set(t, list);
     if (from && !referrer.has(path)) referrer.set(path, from);
-    if (!queued.has(t)) { queued.add(t); queue.push(t); }
+    if (!entries.has(t) && !queued.has(t) && hasUntried(t)) { queued.add(t); queue.push(t); }
   };
 
   const shootEntry = (t: string, e: Entry) => {
@@ -142,20 +155,24 @@ export async function capture(
     for (const t of templates) if (!isDynamic(t)) offer(t);
     let n = 0;
     let fellBack = false;
+    const failedBy = new Map<string, Entry>();
+    const redirectBy = new Map<string, { template: string; path: string; to: string }>();
     while (true) {
       if (!queue.length && !fellBack) {
         // The crawl ran dry: fall back to the last run's paths for what it could not reach.
         fellBack = true;
-        for (const [t, p] of prevBy) if (!entries.has(t) && !tried.has(p.path)) { queued.delete(t); offer(p.path); }
+        for (const [t, p] of prevBy) if (!entries.has(t) && !tried.has(p.path)) offer(p.path);
       }
       const t = queue.shift();
       if (!t) break;
+      queued.delete(t);
       if (entries.has(t)) continue;
       const list = candidates.get(t) ?? [];
       const preferred = prevBy.get(t)?.path;
       const ordered = preferred && list.includes(preferred) ? [preferred, ...list.filter((p) => p !== preferred)] : list;
-      let lastFailed: Entry | undefined;
-      for (const path of ordered.filter((p) => !tried.has(p)).slice(0, 3)) {
+      for (const path of ordered.filter((p) => !tried.has(p))) {
+        if ((attempts.get(t) ?? 0) >= MAX_ATTEMPTS) break;
+        attempts.set(t, (attempts.get(t) ?? 0) + 1);
         tried.add(path);
         const wantShot = needsShot(t, path);
         const v = await session.visit(path, wantShot, (href) => offer(href, t));
@@ -166,14 +183,15 @@ export async function capture(
         if (failed) {
           brokenLinks.push({ from: referrer.get(path) ?? "(start)", to: path, status: v.error ? "error" : v.status! });
           log(`  ${String(n).padStart(4)} ${path}  ${v.error ?? `HTTP ${v.status}`}`);
-          lastFailed = { path, visit: v };
+          failedBy.set(t, { path, visit: v });
           continue;
         }
         if (landed !== t) {
-          redirects.push({ template: t, path, to: v.finalPath });
+          // This record redirects; another record of the same template may still render.
+          redirectBy.set(t, { template: t, path, to: v.finalPath });
           offer(v.finalPath, referrer.get(path));
           log(`  ${String(n).padStart(4)} ${path}  redirects to ${v.finalPath}`);
-          break;
+          continue;
         }
         const e: Entry = { path, visit: v };
         shootEntry(t, e);
@@ -181,8 +199,13 @@ export async function capture(
         log(`  ${String(n).padStart(4)} ${path}  ${wantShot ? `${v.shots.length} states${!prevBy.has(t) ? ", new" : e.changed ? ", changed" : ""}` : "checked"}${v.consoleErrors.length ? `, ${v.consoleErrors.length} console errors` : ""}`);
         break;
       }
-      // Every candidate failed: keep the failure as the screen, so the error shows in the run.
-      if (!entries.has(t) && lastFailed && !redirects.some((r) => r.template === t)) entries.set(t, lastFailed);
+    }
+    for (const t of templates) {
+      if (entries.has(t)) continue;
+      const r = redirectBy.get(t);
+      if (r) redirects.push(r);
+      // Every candidate failed and none redirected: keep the failure as the screen, so the error shows in the run.
+      else if (failedBy.has(t)) entries.set(t, failedBy.get(t)!);
     }
 
     // Shared code: when enough samples changed, re-shoot everything that imports it.
@@ -222,13 +245,21 @@ export async function capture(
         const samePath = p?.path === e.path;
         const d = describeChange(samePath ? p : undefined, e.shots);
         pages.push({ ...base, capturedRun: runId, change: !p ? "new" : samePath ? d.change : "changed", diff: !p || samePath ? d.diff : [`path ${p.path} -> ${e.path}`], shots: e.shots });
-      } else if (p && p.path === e.path && !e.visit.error) {
+      } else if (p && p.path === e.path && !e.visit.error && (e.visit.status ?? 200) < 400) {
         pages.push({ ...base, title: base.title || p.title, capturedRun: p.capturedRun, change: "carried", diff: [], shots: p.shots });
       } else {
-        pages.push({ ...base, capturedRun: runId, change: p ? "changed" : "new", diff: p ? ["no shot"] : [], shots: [] });
+        // A screen that failed again the same way is unchanged; one that lost its shots changed.
+        const again = p && p.path === e.path && !p.shots.length;
+        pages.push({ ...base, capturedRun: runId, change: !p ? "new" : again ? "same" : "changed", diff: p && !again ? ["no shot"] : [], shots: [] });
       }
     }
     const reached = new Set(pages.map((p) => p.template));
+    // What this run should have re-shot but did not stays pending, so the next run's diff does not skip it.
+    const wanted = new Set<string>([...plan.own.keys(), ...escalated, ...plan.shared.flatMap((g) => g.samples)]);
+    if (mode !== "changes") for (const g of plan.shared) for (const t of g.importers) wanted.add(t);
+    // Only screens that rendered and were skipped: an unreached or failing screen is shot anyway once it renders again.
+    const skipped = (t: string) => { const e = entries.get(t); return !!e && !e.shots && !e.visit.error && (e.visit.status ?? 200) < 400; };
+    const pendingWork = pendingFor(plan, [...wanted].filter(skipped));
     const run: Run = {
       id: runId,
       createdAt: new Date().toISOString(),
@@ -246,6 +277,7 @@ export async function capture(
       gone: (prev?.pages ?? []).filter((p) => !reached.has(p.template)).map((p) => ({ template: p.template, path: p.path })),
       brokenLinks,
       redirects,
+      pending: pendingWork,
       shared,
       pages,
     };

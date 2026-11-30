@@ -13,7 +13,7 @@ Run it only against a local or throwaway stack with seed data, never production 
 
 ## Output (under the config's `out`)
 
-- `runs/<YYYY-MM-DD_HHMM>.json`: one run. For each screen: path, route template, title, states (`page`, `tab`, `popup`), links in and out (as templates), console errors, `change` (`new`, `changed`, `same`, `carried`), `diff` (`page 2.3%`, `+Filter`, `−Share`) and `prs` (the commits that touched its code since the last run). Also `notReached`, `redirects`, `brokenLinks`, `gone`, and how each shared file was sampled.
+- `runs/<YYYY-MM-DD_HHMM>.json`: one run. For each screen: path, route template, title, states (`page`, `tab`, `popup`), links in and out (as templates), console errors, `change` (`new`, `changed`, `same`, `carried`), `diff` (`page 2.3%`, `+Filter`, `−Share`) and `prs` (the commits that touched its code since the last run). Also `notReached`, `redirects`, `brokenLinks`, `gone`, how each shared file was sampled, and `pending`: screens commits touched that this run left as they were (an `--only` run, for one). The next run re-shoots those.
 - `shots/<screen>.<hash>.webp`: the shared pool. A re-shot within `diffPixels` of the stored picture reuses the old file.
 - `atlas.html`: the map. Sections as boxes, screens as thumbnails, link lines between them, a picker for every run, and a detail view with all of a screen's states. Open it from the `out` directory.
 - `runs.json` (the index, newest first), `history.json` (every screen's timeline: first seen, each change with its PRs, gone, back) and `CATALOGUE.md` (the latest run as a readable list).
@@ -83,7 +83,7 @@ A scheduled agent (in T3 Code, `schedule_task`) on a clean checkout of the defau
 
 ## How it decides what to re-shoot
 
-- It diffs the last run's commit against `HEAD` and follows each route's imports (relative paths, tsconfig aliases, workspace packages) from its page and layout files.
+- It diffs the last run's commit against `HEAD` and follows each route's imports (relative paths, tsconfig aliases, workspace packages and their `exports`, the config's `platform` file variants) from its page and layout files. Screens the last run left `pending` are added.
 - A changed file imported by at most `sharedRatio` of templates belongs to those screens. They are re-shot and credited with its PRs.
 - A file imported more widely is shared code. One page per section is re-shot as a sample. When at least `escalateRatio` of the samples look different, everything that imports it is re-shot.
 - A `globals` change, or a last full run older than `fullRefreshDays`, re-shoots everything. New templates, and screens whose record changed, are always shot.

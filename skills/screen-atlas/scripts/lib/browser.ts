@@ -164,7 +164,7 @@ export class Session {
         const h1 = document.querySelector("h1")?.textContent?.trim();
         return (h1 || document.title || "").replace(/\s+/g, " ").slice(0, 140);
       });
-      v.links = await this.page.$$eval("a[href]", (as: HTMLAnchorElement[]) => as.map((a) => a.href));
+      v.links = await this.anchors();
       if (shoot && (v.status === undefined || v.status < 400)) {
         v.shots.push({ kind: "page", name: "page", png: await this.shootPage() });
         await this.shootTabs(path, v, collectLink);
@@ -174,8 +174,20 @@ export class Session {
       v.error = String(e?.message ?? e).split("\n")[0].slice(0, 300);
       if (this.page.isClosed()) await this.newPage();
     }
+    v.links = [...new Set(v.links)];
     v.consoleErrors = [...new Set(this.errors)].slice(0, 12);
     return v;
+  }
+
+  private async anchors(): Promise<string[]> {
+    return this.page.$$eval("a[href]", (as: HTMLAnchorElement[]) => as.map((a) => a.href)).catch(() => []);
+  }
+
+  // Tabs and popups can mount links the page did not show; they count as the page's links too.
+  private async gatherLinks(v: Visit, collectLink: (href: string) => void): Promise<void> {
+    for (const href of await this.anchors()) {
+      if (!v.links.includes(href)) { v.links.push(href); collectLink(href); }
+    }
   }
 
   private async shootTabs(path: string, v: Visit, collectLink: (href: string) => void): Promise<void> {
@@ -199,6 +211,7 @@ export class Session {
           continue;
         }
         v.shots.push({ kind: "tab", name, png: await this.shootPage() });
+        await this.gatherLinks(v, collectLink);
       } catch {}
     }
     await this.goto(path);
@@ -252,6 +265,7 @@ export class Session {
         }
         if ((await this.overlayCount()) > baseline) {
           v.shots.push({ kind: "popup", name, png: await this.shootViewport() });
+          await this.gatherLinks(v, collectLink);
         }
         await this.page.keyboard.press("Escape");
         await this.settle();

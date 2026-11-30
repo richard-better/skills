@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../../skills/screen-atlas/scripts/lib/config.ts";
 import { ImportGraph } from "../../skills/screen-atlas/scripts/lib/graph.ts";
+import { summary } from "../../skills/screen-atlas/scripts/lib/report.ts";
 import { discoverRoutes, makeMatcher, slug } from "../../skills/screen-atlas/scripts/lib/routes.ts";
 
 const HERE = import.meta.dir;
@@ -114,6 +115,19 @@ describe("package exports and platforms", () => {
   });
 });
 
+describe("summary", () => {
+  test("stays under GitHub's PR body cap however long the lists are", () => {
+    const gone = Array.from({ length: 3000 }, (_, i) => ({ template: `/removed/route-number-${i}/[id]`, path: `/removed/route-number-${i}/1` }));
+    const run: any = {
+      id: "r", mode: "changes", reason: "x".repeat(5000), commit: "c", pages: [], gone, notReached: gone.map((g) => g.template), brokenLinks: [], redirects: [],
+      counts: { screens: 0, new: 0, changed: 0, same: 0, carried: 0, gone: 3000, notReached: 3000, newShots: 0 },
+    };
+    const text = summary(run, "https://example.com/blob/b/screen-atlas/shots/");
+    expect(text.length).toBeLessThanOrEqual(60000);
+    expect(text).toContain("https://example.com/blob/b/screen-atlas/CATALOGUE.md");
+  });
+});
+
 describe("crawl a fixture app", () => {
   let app: string;
   let server: ChildProcess;
@@ -150,14 +164,20 @@ describe("crawl a fixture app", () => {
     expect(out).toContain("not reached: /old, /orphan/[id]");
     const run = lastRun();
     expect(run.mode).toBe("full");
-    expect(run.pages.map((p: any) => p.template).sort()).toEqual(["/", "/projects", "/projects/[id]", "/settings"]);
+    expect(run.pages.map((p: any) => p.template).sort()).toEqual(["/", "/docs/[id]", "/projects", "/projects/[id]", "/secret/[id]", "/settings"]);
     expect(run.pages.every((p: any) => p.change === "new")).toBe(true);
+    // The first record of /projects/[id] redirects; the crawler moves on to one that renders.
+    expect(page(run, "/projects/[id]").path).toBe("/projects/p1");
+    // /secret/1 is linked only from inside the More menu.
+    expect(page(run, "/secret/[id]").path).toBe("/secret/1");
+    expect(page(run, "/settings").linksOut).toContain("/secret/[id]");
+    expect(page(run, "/docs/[id]")).toMatchObject({ status: 404, shots: [] });
     expect(page(run, "/projects").shots.map((s: any) => `${s.kind}:${s.name}`)).toEqual(["page:page", "tab:Archived", "popup:Filter"]);
     expect(page(run, "/projects/[id]").shots.map((s: any) => `${s.kind}:${s.name}`)).toEqual(["page:page", "popup:Share"]);
     expect(page(run, "/projects").linksOut).toContain("/projects/[id]");
     expect(page(run, "/projects/[id]").linksIn).toContain("/projects");
     expect(run.redirects).toEqual([{ template: "/old", path: "/old", to: "/settings" }]);
-    expect(run.brokenLinks).toEqual([{ from: "/settings", to: "/projects/missing", status: 404 }]);
+    expect(run.brokenLinks).toEqual([{ from: "/settings", to: "/docs/missing", status: 404 }]);
     expect(requests).not.toContain("GET /deleted");
     for (const f of ["runs.json", "history.json", "CATALOGUE.md", "atlas.html"]) expect(existsSync(join(app, "screen-atlas", f))).toBe(true);
     expect(readFileSync(join(app, "screen-atlas/atlas.html"), "utf8")).toContain('"t":"/projects/[id]"');
@@ -169,7 +189,7 @@ describe("crawl a fixture app", () => {
     atlas("capture");
     const run = lastRun();
     expect(run.mode).toBe("changes");
-    expect(run.counts).toMatchObject({ screens: 4, carried: 4, newShots: 0 });
+    expect(run.counts).toMatchObject({ screens: 6, carried: 5, same: 1, changed: 0, newShots: 0 });
     expect(readdirSync(join(app, "screen-atlas/shots")).length).toBe(before);
     commit("chore: atlas");
   }, 120000);
@@ -193,7 +213,7 @@ describe("crawl a fixture app", () => {
     atlas("capture");
     const run = lastRun();
     expect(run.shared[0]).toMatchObject({ file: "src/components/Shell.tsx", escalated: true });
-    expect(run.counts).toMatchObject({ changed: 4, carried: 0 });
+    expect(run.counts).toMatchObject({ changed: 5, carried: 0 });
     const history = JSON.parse(readFileSync(join(app, "screen-atlas/history.json"), "utf8"));
     expect(history["/projects/[id]"].events.map((e: any) => e.change)).toEqual(["new", "changed", "changed"]);
     commit("chore: atlas");
@@ -206,6 +226,19 @@ describe("crawl a fixture app", () => {
     expect(page(run, "/settings").change).toBe("same");
     expect(page(run, "/projects").change).toBe("carried");
   }, 120000);
+
+  test("a change an --only run skipped is re-shot by the next run", () => {
+    commit("chore: atlas");
+    writeFileSync(join(app, "src/pages/Projects.tsx"), readFileSync(join(app, "src/pages/Projects.tsx"), "utf8").replace('"Projects"', '"All projects"'));
+    commit("feat: retitle projects (#9)");
+    atlas("capture", "--only", "/settings");
+    expect(lastRun().pending).toEqual([{ template: "/projects", prs: [expect.objectContaining({ pr: 9 })] }]);
+    expect(page(lastRun(), "/projects").change).toBe("carried");
+    commit("chore: atlas");
+    atlas("capture");
+    expect(page(lastRun(), "/projects")).toMatchObject({ change: "changed", prs: [{ pr: 9 }] });
+    expect(lastRun().pending).toEqual([]);
+  }, 180000);
 
   test("contact sheets tile a run's screens", () => {
     const out = atlas("sheets", "--all", "--states", "--out", join(app, "..", "sheets"));

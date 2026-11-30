@@ -58,6 +58,7 @@ export interface Run {
   gone: { template: string; path: string }[];
   brokenLinks: { from: string; to: string; status: number | string }[];
   redirects: { template: string; path: string; to: string }[];
+  pending?: { template: string; prs: Commit[] }[]; // re-shoots a partial run left for the next one
   shared: SharedRecord[];
   pages: PageRecord[];
 }

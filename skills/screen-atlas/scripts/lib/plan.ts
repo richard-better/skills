@@ -101,6 +101,13 @@ export function planChanges(opts: {
     const samples = [...bySection.values()].map((ts) => ts.find((t) => prevTemplates.has(t) && !t.includes("[")) ?? ts.find((t) => prevTemplates.has(t)) ?? ts[0]);
     plan.shared.push({ file, importers: [...users].sort(), samples, prs: commits });
   }
+  for (const p of prev?.pending ?? []) {
+    if (!routes.some((r) => r.template === p.template)) continue;
+    const e = plan.own.get(p.template) ?? { files: [], prs: [] };
+    e.files.push(`(pending from ${prev!.id})`);
+    e.prs = dedupe([...e.prs, ...p.prs]);
+    plan.own.set(p.template, e);
+  }
   if (plan.globalsHit.length && !plan.full) { plan.full = true; plan.reason = `globals changed: ${plan.globalsHit.slice(0, 3).join(", ")}`; }
   return plan;
 }

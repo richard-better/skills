@@ -2,7 +2,7 @@
 import { existsSync, mkdtempSync, copyFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { describeChange, finishPages, prepare } from "./capture.ts";
+import { describeChange, finishPages, pendingFor, prepare } from "./capture.ts";
 import type { Config } from "./config.ts";
 import { isDirty } from "./git.ts";
 import { makeMatcher, slug } from "./routes.ts";
@@ -60,6 +60,7 @@ export function importRun(config: Config, manifestPath: string): Run {
     });
   }
   const covered = new Set(pages.map((p) => p.template));
+  const shotNow = new Set(covered);
   if (!manifest.complete) {
     for (const p of prev?.pages ?? []) {
       if (!covered.has(p.template)) { pages.push({ ...p, change: "carried", diff: [], prs: [] }); covered.add(p.template); }
@@ -79,6 +80,8 @@ export function importRun(config: Config, manifestPath: string): Run {
     gone: (prev?.pages ?? []).filter((p) => !covered.has(p.template)).map((p) => ({ template: p.template, path: p.path })),
     brokenLinks: [],
     redirects: [],
+    // Screens the import carried over although commits touched them.
+    pending: pendingFor(plan, [...new Set([...plan.own.keys(), ...plan.shared.flatMap((g) => g.importers)])].filter((t) => covered.has(t) && !shotNow.has(t))),
     shared: [],
     pages: pages.sort((a, b) => a.template.localeCompare(b.template)),
   };
