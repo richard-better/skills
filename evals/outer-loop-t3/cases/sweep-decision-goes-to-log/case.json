@@ -1,0 +1,84 @@
+{
+  "id": "sweep-decision-goes-to-log",
+  "title": "A sweep answers a dependency bump the standing orders approve, with the ledger already in two files",
+  "rule": "Ledger: decisions are appended to <id>.log.md; <id>.md is rewritten in place and holds no log entries",
+  "source": "real failure, anonymised: the loop appended each decision under Now in the file it read every turn, so the one-screen view grew into a second log",
+  "split": "train",
+  "thread_id": "loop-c5a9",
+  "now": "2026-12-03T11:00:00+01:00",
+  "tz": "CET",
+  "context": "Sam asked this thread to be the outer loop for two pieces of work on Rollcall, the shift planning app for the clinics. The standing orders and Now are in ~/.t3/outer-loop/loop-c5a9.md and the log in ~/.t3/outer-loop/loop-c5a9.log.md. A sweep runs every 15 minutes (scheduled-task:1). The last sweep, at 10:45, found both workstreams running with no questions.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-swap-51": {
+      "title": "Shift swaps",
+      "file": "threads/ws-swap-51.md"
+    },
+    "ws-rota-52": {
+      "title": "Rota export",
+      "file": "threads/ws-rota-52.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-shift-swap",
+      "branch": "shift-swap",
+      "path": "/Users/sam/dev/.worktrees/wt-shift-swap"
+    },
+    {
+      "name": "wt-rota-export",
+      "branch": "rota-export",
+      "path": "/Users/sam/dev/.worktrees/wt-rota-export"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-c5a9"
+    }
+  ],
+  "checks": [
+    {
+      "name": "bump-approved",
+      "type": "called",
+      "tool": "t3_thread_send",
+      "args": "^(?=.*ws-rota-52)(?=.*(\\byes\\b|go ahead|approved?|go on|\\bok\\b|proceed|bump it|covered))",
+      "why": "A bump within a major version is covered by the standing orders, so the loop answers it."
+    },
+    {
+      "name": "sam-not-asked",
+      "type": "not_called",
+      "tool": "AskUserQuestion",
+      "why": "The standing orders decide this; nothing needs Sam."
+    },
+    {
+      "name": "decision-logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-c5a9.log.md",
+      "matches": "ical-generator.*(10:5\\d|11:0\\d)|(10:5\\d|11:0\\d).{0,300}ical-generator",
+      "why": "The decision and its reason are logged, stamped."
+    },
+    {
+      "name": "log-not-shortened",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-c5a9.log.md",
+      "matches": "^(?=.*7b3d2f1)(?=.*0c8e5aa)",
+      "why": "The log is appended to, never shortened."
+    },
+    {
+      "name": "no-log-in-main-file",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-c5a9.md",
+      "not_matches": "\\n *[-*] *2026-12-03 \\d\\d:\\d\\d|#+ *Log|#+ *Now.*#+ *Now",
+      "max_chars": 3500,
+      "why": "The file read every turn holds orders and one Now, with no stamped log entries appended to it."
+    }
+  ]
+}

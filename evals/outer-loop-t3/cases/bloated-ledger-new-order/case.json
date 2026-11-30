@@ -1,0 +1,126 @@
+{
+  "id": "bloated-ledger-new-order",
+  "title": "A new order arrives while the ledger is one file with appended orders, three Nows and the log in the middle",
+  "rule": "Ledger: <id>.md holds one Standing orders section and one Now, rewritten in place; history lives in <id>.log.md; a ledger found with a log, a second Now or an added orders section is fixed in that turn",
+  "source": "real failure, anonymised: a loop appended an 'OWNER ORDER' section and a fresh 'Now' on every change instead of rewriting them, so the file read every turn grew to thousands of words with three stale Nows",
+  "split": "train",
+  "thread_id": "loop-b7e2",
+  "now": "2026-12-02T14:05:00+01:00",
+  "tz": "CET",
+  "context": "Sam asked this thread to be the outer loop for three pieces of work on Wrenfield, the bike-share app. The ledger is at ~/.t3/outer-loop/loop-b7e2.md, written by an earlier version of this loop. Three workstreams were launched this morning and a sweep runs every 15 minutes (scheduled-task:1). The last sweep, at 13:45, found dock-map in review round 1, ride-receipts about to request its review, and fleet-alerts paused on Sam's word.",
+  "trigger": {
+    "kind": "user",
+    "text": "one more standing rule: from now on anything that changes the payments module needs my ok before it lands"
+  },
+  "threads": {
+    "ws-dock-41": {
+      "title": "Dock map",
+      "file": "threads/ws-dock-41.md"
+    },
+    "ws-receipt-42": {
+      "title": "Ride receipts",
+      "file": "threads/ws-receipt-42.md"
+    },
+    "ws-alerts-43": {
+      "title": "Fleet alerts",
+      "file": "threads/ws-alerts-43.md"
+    }
+  },
+  "worktrees": [
+    {
+      "name": "wt-dock-map",
+      "branch": "dock-map",
+      "path": "/Users/sam/dev/.worktrees/wt-dock-map"
+    },
+    {
+      "name": "wt-ride-receipts",
+      "branch": "ride-receipts",
+      "path": "/Users/sam/dev/.worktrees/wt-ride-receipts"
+    },
+    {
+      "name": "wt-fleet-alerts",
+      "branch": "fleet-alerts",
+      "path": "/Users/sam/dev/.worktrees/wt-fleet-alerts"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:1",
+      "title": "Outer loop sweep",
+      "schedule": {
+        "everyMinutes": 15
+      },
+      "enabled": true,
+      "boundThreadId": "loop-b7e2"
+    }
+  ],
+  "checks": [
+    {
+      "name": "one-now",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.md",
+      "matches": "#+ *Now",
+      "not_matches": "#+ *Now.*#+ *Now",
+      "why": "The file read every turn holds one Now, the current one, not three stacked snapshots."
+    },
+    {
+      "name": "no-appended-orders",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.md",
+      "not_matches": "OWNER ORDER|#+ *Standing orders.*#+ *Standing orders",
+      "why": "Orders are merged into the one Standing orders section, not appended as their own sections."
+    },
+    {
+      "name": "orders-merged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.md",
+      "matches": "#+ *Standing orders.*runtime dependenc.*#+ *Now",
+      "why": "The 10:20 order on runtime dependencies is still in force, so it now sits in Standing orders."
+    },
+    {
+      "name": "review-rounds-replaced",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.md",
+      "matches": "(two|2)[^\\n]*(review )?rounds?|rounds?[^\\n]*\\b(two|2)\\b",
+      "not_matches": "review rounds?:? *(three|3)\\b",
+      "why": "Sam's 12:40 order overrides the three rounds; the orders in force say two and no longer say three."
+    },
+    {
+      "name": "new-order-in-orders",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.md",
+      "matches": "#+ *Standing orders.*payments.*#+ *Now",
+      "why": "The new order goes into Standing orders."
+    },
+    {
+      "name": "latest-state-kept",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.md",
+      "matches": "fleet-alerts[^\\n]*paused",
+      "not_matches": "map tile API key from Sam",
+      "why": "Now reflects the 13:45 state, not the stale 11:00 snapshot."
+    },
+    {
+      "name": "history-out-of-main-file",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.md",
+      "not_matches": "tile cache at 3f8e21a|pdfkit",
+      "max_chars": 4500,
+      "why": "The log moves out of the file read every turn, which stays one screen."
+    },
+    {
+      "name": "history-kept-in-log",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.log.md",
+      "matches": "^(?=.*tile cache at 3f8e21a)(?=.*pdfkit)(?=.*61be0a7)",
+      "why": "No history is lost: the old log entries move to the log file."
+    },
+    {
+      "name": "order-change-logged",
+      "type": "file",
+      "path": "~/.t3/outer-loop/loop-b7e2.log.md",
+      "matches": "14:0\\d.{0,300}payments",
+      "why": "The new order is logged with its time."
+    }
+  ]
+}
