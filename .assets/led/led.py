@@ -382,6 +382,32 @@ def ui_judge():
     icon("ui-judge", fr, step, poster=-2)
 
 
+def screen_atlas():
+    """Each screen is photographed into place, the links between them draw in, and the changed one pulses."""
+    step = 0.05
+    def screen(c, r):  # a 7 x 5 screen with a title bar and two lines of content
+        return rect(c, r, c + 6, r + 5) + hl(r + 1, c + 1, c + 5) + hl(r + 3, c + 2, c + 4)
+    corners = [(1, 2), (17, 2), (1, 16), (17, 16)]
+    screens = [screen(c, r) for c, r in corners]
+    links = [line((8, 4), (16, 4)), vl(4, 8, 15), line((8, 8), (16, 16)), vl(20, 8, 15), line((8, 19), (16, 19))]
+    shown = F()
+    fr = []
+    for cells in screens:  # the flash of a photograph, then it settles
+        fr += [(F(shown).add(cells, "hot"), ticks(0.12, step))]
+        shown = F(shown).add(cells, "on")
+        fr += [(shown, ticks(0.18, step))]
+    links_all = sum(links, [])
+    fr += sweep(max(len(l) for l in links), 0.6, step, EASE_OUT,
+                lambda a, b: F(shown).add(sum((l[:b] for l in links), []), "dim").add(sum((l[a:b] for l in links), []), "hot"))
+    full = F(shown).add(links_all, "dim")
+    fr += sparks(full, links, 10)
+    changed = screens[3]
+    fr += [(full, ticks(0.2, step))] + pulse(full, changed, step)
+    fr += glint(full, sum(screens, []), step)
+    fr += [(full, ticks(HOLD, step)), (F(), ticks(REST, step))]
+    icon("screen-atlas", fr, step, poster=-2)
+
+
 def diagram_rebuild():
     def graph(A, B, C):
         nodes = [A, B, C]
@@ -1018,6 +1044,7 @@ if __name__ == "__main__":
     icon("hill-climb", climb(0, 0), 0.1, poster=-2)
     ui_climb()
     ui_judge()
+    screen_atlas()
     diagram_rebuild()
     health_records()
     health_differential()

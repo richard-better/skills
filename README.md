@@ -60,7 +60,11 @@ Score screenshots with a blind panel of models from different labs, against a de
 <br><a href="./skills/diagram-rebuild/"><strong><code>diagram-rebuild</code></strong></a><br>
 Turn a diagram that exists only as an image into editable Excalidraw or <a href="https://github.com/cathrynlavery/diagram-design"><code>diagram-design</code></a> source, checked by a fresh reviewer each round<br>Say <em>"rebuild this diagram"</em>
 </td>
-<td width="33%"></td>
+<td width="33%" valign="top">
+<a href="./skills/screen-atlas/"><img src="./.assets/screen-atlas/icon.svg" alt="screen-atlas icon"></a>
+<br><a href="./skills/screen-atlas/"><strong><code>screen-atlas</code></strong></a><br>
+Photograph every screen of your app, map how they link, and re-shoot only what merged PRs changed<br>Say <em>"build a screen atlas"</em>
+</td>
 </tr>
 </table>
 
@@ -111,6 +115,7 @@ Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App 
 | hill-climb | ⭐ Recommended | One | - | Any |
 | ui-climb | ⭐ Recommended | 🌐 Two or more | `hill-climb`, `ui-judge` | Playwright for web, simulator tooling for native |
 | ui-judge | ⭐ Recommended | 🌐 Two or more | - | `python3` |
+| screen-atlas | Not used | One | - | Bun, or Node 22.18 or later; `git`, ImageMagick, and Playwright in the app's repository; for native apps, simulator tooling |
 | diagram-rebuild | ⭐ Recommended | One | [`diagram-design`](https://github.com/cathrynlavery/diagram-design) from cathrynlavery/diagram-design, for its `dd` track | `node`, `npm` and `python3`; its setup installs Playwright with Chromium, Excalidraw, React and esbuild into `~/.cache/diagram-rebuild` |
 | health-records | Not used | One that reads PDFs, or at least images | - | [`uv`](https://docs.astral.sh/uv/) |
 | health-differential | ⭐ Recommended | 🌐 Three | `health-records`, `council` | [`uv`](https://docs.astral.sh/uv/) |
@@ -142,6 +147,7 @@ skills:
   hill-climb: richard-better/agent-skills
   ui-climb: richard-better/agent-skills
   ui-judge: richard-better/agent-skills
+  screen-atlas: richard-better/agent-skills
   health-records: richard-better/agent-skills
   health-differential: richard-better/agent-skills
   diagram-design: cathrynlavery/diagram-design
@@ -171,6 +177,7 @@ Install a skill's dependencies too: `ui-climb` with `hill-climb` and `ui-judge`,
 npx skills add richard-better/agent-skills --skill hill-climb
 npx skills add richard-better/agent-skills --skill ui-climb
 npx skills add richard-better/agent-skills --skill ui-judge
+npx skills add richard-better/agent-skills --skill screen-atlas
 npx skills add richard-better/agent-skills --skill council
 npx skills add richard-better/agent-skills --skill council-debate
 npx skills add richard-better/agent-skills --skill health-records
