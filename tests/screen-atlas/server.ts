@@ -19,9 +19,12 @@ function layout(body: string): string {
   <script>document.getElementById("clock").textContent = new Date().toISOString();</script></body></html>`;
 }
 
-const pages: Record<string, () => string> = {
-  "/": () => `<h1>${read("src/pages/Home.tsx", "heading")}</h1><p>Start at <a href="/projects">projects</a> or the <a href="/old">old settings link</a>. <a href="/projects/gone">A removed project</a> redirects.</p>`,
-  "/projects": () => `<h1>${read("src/pages/Projects.tsx", "heading")}</h1>
+// Changes on every request: the tip on Home (a volatile screen) and the masked counter on Settings.
+let served = 0;
+
+const pages: Record<string, (url: URL) => string> = {
+  "/": () => `<h1>${read("src/pages/Home.tsx", "heading")}</h1><p>Tip number ${++served}</p><p>Start at <a href="/projects">projects</a> or the <a href="/old">old settings link</a>. <a href="/projects/gone">A removed project</a> redirects.</p>`,
+  "/projects": (url) => url.searchParams.get("view") === "empty" ? `<h1>No projects yet</h1>` : `<h1>${read("src/pages/Projects.tsx", "heading")}</h1>
     <div role="tablist"><button role="tab" aria-selected="true" id="t1">Active</button><button role="tab" aria-selected="false" id="t2">Archived</button></div>
     <div id="panel">Active projects</div>
     <button aria-haspopup="menu" id="filter">Filter</button>
@@ -33,7 +36,7 @@ const pages: Record<string, () => string> = {
       filter.onclick = () => { const m = document.createElement("div"); m.setAttribute("role", "menu"); m.textContent = "Owner, Status"; document.body.appendChild(m);
         addEventListener("keydown", (e) => { if (e.key === "Escape") m.remove(); }, { once: true }); };
     </script>`,
-  "/settings": () => `<h1>${read("src/pages/Settings.tsx", "heading")}</h1><a href="/docs/missing">A broken link</a>
+  "/settings": () => `<h1>${read("src/pages/Settings.tsx", "heading")}</h1><p data-atlas-mask>Request ${++served}</p><a href="/docs/missing">A broken link</a>
     <button aria-haspopup="menu" id="more">More</button>
     <form id="f" method="post" action="/submit"></form><button form="f">Go</button>
     <button aria-pressed="false" onclick="fetch('/toggle', { method: 'POST' })">Toggle</button>
@@ -58,7 +61,7 @@ createServer((req, res) => {
   }
   if (path === "/old") { res.writeHead(302, { location: "/settings" }); res.end(); return; }
   if (path === "/projects/gone") { res.writeHead(302, { location: "/projects" }); res.end(); return; }
-  let body = pages[path]?.();
+  let body = pages[path]?.(url);
   const m = path.match(/^\/projects\/(p\d)$/);
   if (m) {
     body = `<h1>${read("src/pages/Project.tsx", "heading")} ${m[1]}</h1><button id="share">Share</button><p>${read("src/components/Table.tsx", "tableNote")}</p>

@@ -256,7 +256,7 @@ describe("crawl a fixture app", () => {
     expect(page(run, "/secret/[id]").path).toBe("/secret/1");
     expect(page(run, "/settings").linksOut).toContain("/secret/[id]");
     expect(page(run, "/docs/[id]")).toMatchObject({ status: 404, shots: [] });
-    expect(page(run, "/projects").shots.map((s: any) => `${s.kind}:${s.name}`)).toEqual(["page:page", "tab:Archived", "popup:Filter"]);
+    expect(page(run, "/projects").shots.map((s: any) => `${s.kind}:${s.name}`)).toEqual(["page:page", "tab:Archived", "popup:Filter", "state:Empty"]);
     expect(page(run, "/projects/[id]").shots.map((s: any) => `${s.kind}:${s.name}`)).toEqual(["page:page", "popup:Share"]);
     expect(page(run, "/projects").linksOut).toContain("/projects/[id]");
     expect(page(run, "/projects/[id]").linksIn).toContain("/projects");
@@ -313,6 +313,7 @@ describe("crawl a fixture app", () => {
     atlas("capture", "--only", "/settings");
     const run = lastRun();
     expect(run.mode).toBe("only");
+    // Settings shows a request counter in a [data-atlas-mask] element, so it is the same only because the mask holds.
     expect(page(run, "/settings").change).toBe("same");
     expect(page(run, "/projects").change).toBe("carried");
   }, 120000);
@@ -346,9 +347,19 @@ describe("crawl a fixture app", () => {
     expect(page(run, "/projects").prs).toEqual([expect.objectContaining({ pr: 10 })]);
   }, 180000);
 
+  test("a volatile screen whose picture changed on its own counts as the same", () => {
+    commit("chore: atlas");
+    const before = page(lastRun(), "/").shots[0].file;
+    atlas("capture", "--only", "/");
+    const home = page(lastRun(), "/");
+    expect(home).toMatchObject({ change: "same", diff: [], capturedRun: lastRun().id });
+    expect(home.shots[0].file).not.toBe(before);
+  }, 120000);
+
   test("contact sheets tile a run's screens", () => {
     const out = atlas("sheets", "--all", "--states", "--out", join(app, "..", "sheets"));
-    expect(out.trim().split("\n").length).toBe(1);
+    // Ten pictures at nine per sheet.
+    expect(out.trim().split("\n").length).toBe(2);
     expect(existsSync(join(app, "..", "sheets", "sheet-00.jpg"))).toBe(true);
   }, 60000);
 
@@ -366,13 +377,13 @@ describe("crawl a fixture app", () => {
     execFileSync("magick", ["-size", "390x844", "xc:#ddd", join(dir, "journal-sheet.png")]);
     writeFileSync(join(dir, "manifest.json"), JSON.stringify({
       platform: "ios",
-      screens: [{ path: "/projects/p9", title: "Native project", linksOut: ["/projects"], shots: [{ file: "journal.png" }, { kind: "popup", name: "Share sheet", file: "journal-sheet.png" }] }],
+      screens: [{ path: "/projects/p9", title: "Native project", linksOut: ["/projects"], shots: [{ file: "journal.png" }, { kind: "popup", name: "Share sheet", file: "journal-sheet.png" }, { kind: "state", name: "Loading", file: "journal-sheet.png" }] }],
     }));
     atlas("import", join(dir, "manifest.json"));
     const run = lastRun();
     expect(run.platform).toBe("ios");
     expect(page(run, "/projects/[id]")).toMatchObject({ path: "/projects/p9", change: "changed" });
-    expect(page(run, "/projects/[id]").shots.map((s: any) => s.name)).toEqual(["page", "Share sheet"]);
+    expect(page(run, "/projects/[id]").shots.map((s: any) => s.name)).toEqual(["page", "Share sheet", "Loading"]);
     expect(page(run, "/projects").change).toBe("carried");
   }, 60000);
 });

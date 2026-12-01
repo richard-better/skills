@@ -22,7 +22,7 @@ Commands:
       --only /a,/b/[id]  Re-shoot only these templates (every page is still link-checked).
   import <manifest>      Turn screenshots taken elsewhere (simulator, device) into a run.
   sheets                 Tile the latest run's new and changed screens into labelled contact sheets.
-      --run <id>         Another run.  --all  Every screen.  --states  Tabs and popups too.
+      --run <id>         Another run.  --all  Every screen.  --states  Tabs, popups and states too.
       --out <dir>        Where to write them (default /tmp/screen-atlas-sheets).
   index                  Rebuild runs.json, history.json, CATALOGUE.md and atlas.html; sweep unused shots.
 

@@ -100,6 +100,7 @@ export function planChanges(opts: {
   const total = routes.length || 1;
   const sectionOf = new Map(routes.map((r) => [r.template, r.section]));
   const prevTemplates = new Set(prev?.pages.map((p) => p.template) ?? []);
+  const volatile = new Set(config.volatile);
 
   const outPrefix = relative(repoRoot, config.outDir) + "/";
   for (const [file, commits] of changedFiles(repoRoot, plan.base)) {
@@ -122,7 +123,10 @@ export function planChanges(opts: {
       const s = sectionOf.get(t) ?? "/";
       bySection.set(s, [...(bySection.get(s) ?? []), t]);
     }
-    const samples = [...bySection.values()].map((ts) => ts.find((t) => prevTemplates.has(t) && !t.includes("[")) ?? ts.find((t) => prevTemplates.has(t)) ?? ts[0]);
+    // A volatile screen changes on its own, so it cannot tell whether the file changed anything.
+    const steady = (t: string) => !volatile.has(t);
+    const samples = [...bySection.values()].map((ts) =>
+      ts.find((t) => steady(t) && prevTemplates.has(t) && !t.includes("[")) ?? ts.find((t) => steady(t) && prevTemplates.has(t)) ?? ts.find(steady) ?? ts[0]);
     plan.shared.push({ file, importers: [...users].sort(), samples, prs: commits });
   }
   for (const p of prev?.pending ?? []) {

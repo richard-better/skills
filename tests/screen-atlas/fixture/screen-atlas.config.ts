@@ -18,6 +18,8 @@ export default {
   settleMs: 50,
   sharedRatio: 0.5,
   globals: ["src/theme.css"],
+  volatile: ["/"],
+  states: { "/projects": [{ name: "Empty", path: "/projects?view=empty" }] },
   login: async ({ page, baseUrl }: { page: any; baseUrl: string }) => {
     await page.goto(`${baseUrl}/login`);
     await page.getByRole("button", { name: "Sign in" }).click();

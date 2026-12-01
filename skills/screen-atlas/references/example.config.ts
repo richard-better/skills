@@ -38,6 +38,17 @@ export default {
   // Files that change every screen: a change re-shoots everything.
   globals: ["app/globals.css", "tailwind.config.ts"],
 
+  // Content that changes on its own (a random tip, a live count, a greeting by time of day).
+  // Paint it over: CSS selectors masked in every screenshot, on top of [data-atlas-mask].
+  mask: [".live-count"],
+  // Or, when it fills the screen, name the template: its pictures count as changed only when commits reached its code.
+  volatile: ["/today"],
+
+  // Other states of a screen that a link reaches, photographed with it: sample data, a loading or empty view.
+  states: {
+    // "/projects": [{ name: "Empty", path: "/projects?showcase=empty" }],
+  },
+
   viewport: { width: 1440, height: 900 },
   clock: "2026-01-15T10:00:00Z", // Date is pinned so "3 minutes ago" and time-of-day icons hold still
   timezone: "UTC",

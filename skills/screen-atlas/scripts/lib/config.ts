@@ -28,6 +28,9 @@ export interface UserConfig {
   skipPaths?: (string | RegExp)[];
   skipControls?: (string | RegExp)[];
   globals?: string[];
+  mask?: string[];
+  volatile?: string[];
+  states?: Record<string, { name: string; path: string }[]>;
   viewport?: { width: number; height: number };
   clock?: string;
   timezone?: string;
@@ -71,6 +74,9 @@ export const DEFAULT_SKIP_WORDS = [
   "join", "mark", "theme", "dark mode", "light mode", "language",
 ];
 
+// Elements painted over in every screenshot, for content that changes on its own (a random tip, a live count).
+export const DEFAULT_MASK = ["[data-atlas-mask]"];
+
 export const DEFAULT_SKIP_PATHS = [/\/(log-?out|sign-?out)\b/i, /\/api\//];
 
 function defaultSection(template: string): string {
@@ -103,6 +109,9 @@ export async function loadConfig(path?: string): Promise<Config> {
     skipPaths: [...DEFAULT_SKIP_PATHS, ...(user.skipPaths ?? [])],
     skipControls: [...DEFAULT_SKIP_WORDS, ...(user.skipControls ?? [])],
     globals: user.globals ?? [],
+    mask: [...DEFAULT_MASK, ...(user.mask ?? [])],
+    volatile: user.volatile ?? [],
+    states: user.states ?? {},
     viewport: user.viewport ?? { width: 1440, height: 900 },
     clock: user.clock ?? "2026-01-15T10:00:00Z",
     timezone: user.timezone ?? "UTC",

@@ -2,7 +2,7 @@
 import { existsSync, mkdtempSync, copyFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { describeChange, finishPages, pendingFor, prepare } from "./capture.ts";
+import { describeChange, finishPages, pendingFor, prepare, settleVolatile } from "./capture.ts";
 import type { Config } from "./config.ts";
 import { isDirty } from "./git.ts";
 import { makeMatcher, slug } from "./routes.ts";
@@ -21,6 +21,8 @@ export interface Manifest {
     shots: { kind?: ShotKind; name?: string; file: string }[];
   }[];
 }
+
+const KINDS: ShotKind[] = ["page", "tab", "popup", "state"];
 
 export function importRun(config: Config, manifestPath: string): Run {
   const manifest: Manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -41,9 +43,10 @@ export function importRun(config: Config, manifestPath: string): Run {
   const seen = new Map<string, string>();
   for (const s of manifest.screens) {
     const template = s.template ?? matcher(s.path) ?? s.path;
-    if (seen.has(template)) throw new Error(`Manifest screens ${seen.get(template)} and ${s.path} are both ${template}; keep one per template.`);
+    if (seen.has(template)) throw new Error(`Manifest screens ${seen.get(template)} and ${s.path} are both ${template}. Keep one screen per template and give it the other as a shot with kind "state".`);
     seen.set(template, s.path);
     const raw: RawShot[] = s.shots.map((shot) => {
+      if (shot.kind && !KINDS.includes(shot.kind)) throw new Error(`Manifest shot ${shot.file} has kind "${shot.kind}"; use one of ${KINDS.join(", ")}.`);
       const src = resolve(baseDir, shot.file);
       if (!existsSync(src)) throw new Error(`Manifest shot ${src} does not exist.`);
       const png = join(tmp, `${++n}.png`);
@@ -55,12 +58,13 @@ export function importRun(config: Config, manifestPath: string): Run {
     const baseline = last?.path === s.path ? last : undefined;
     const r = storeShots({ raw, screenSlug: slug(template), shotsDir: store.shotsDir, previous: baseline?.shots ?? [], diffPixels: config.diffPixels, fuzz: config.fuzz });
     newShots += r.newFiles;
-    const d = describeChange(baseline, r.shots);
+    const prs = pendingFor(plan, [template])![0].prs;
+    const d = settleVolatile(config, template, describeChange(baseline, r.shots), prs);
     const links = (s.linksOut ?? []).map((l) => (templates.includes(l) ? l : matcher(l) ?? l));
     pages.push({
       path: s.path, template, section: sectionOf.get(template) ?? config.section(template), title: s.title ?? "",
       capturedRun: runId, change: !p ? "new" : baseline ? d.change : "changed", diff: !p ? [] : baseline ? d.diff : p.path !== s.path ? [`path ${p.path} -> ${s.path}`] : ["first shot of this record"],
-      prs: pendingFor(plan, [template])![0].prs, linksOut: [...new Set(links)], linksIn: [], consoleErrors: s.consoleErrors ?? [], shots: r.shots,
+      prs, linksOut: [...new Set(links)], linksIn: [], consoleErrors: s.consoleErrors ?? [], shots: r.shots,
     });
   }
   const covered = new Set(pages.map((p) => p.template));

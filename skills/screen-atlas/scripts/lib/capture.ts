@@ -74,6 +74,12 @@ export function describeChange(prev: PageRecord | undefined, shots: Shot[]): { c
   return { change: diff.length ? "changed" : "same", diff };
 }
 
+// A volatile screen's pictures differ every run, so it counts as changed only when commits reached its code.
+export function settleVolatile(config: Config, template: string, d: { change: Change; diff: string[] }, prs: Commit[]): { change: Change; diff: string[] } {
+  if (d.change !== "changed" || prs.length || !config.volatile.includes(template)) return d;
+  return { change: "same", diff: [] };
+}
+
 export function finishPages(run: Run): void {
   const known = new Set(run.pages.map((p) => p.template));
   for (const p of run.pages) p.linksOut = p.linksOut.filter((t) => known.has(t) && t !== p.template);
@@ -155,13 +161,20 @@ export async function capture(
     const l = lastShot.get(t);
     return l?.path === path ? l : undefined;
   };
-  const shootEntry = (t: string, e: Entry) => {
+  const volatile = new Set(config.volatile);
+  const shootEntry = async (t: string, e: Entry) => {
     if (!e.visit.shots.length) return;
+    for (const s of config.states[t] ?? []) {
+      const r = await session.shootState(s.path, (fp) => matcher(fp) === t);
+      if (r.png) e.visit.shots.push({ kind: "state", name: s.name, png: r.png });
+      else log(`         state "${s.name}" (${s.path}): ${r.problem}`);
+    }
     const base = baselineFor(t, e.path);
     const r = storeShots({ raw: e.visit.shots as RawShot[], screenSlug: slug(t), shotsDir: store.shotsDir, previous: base?.shots ?? [], diffPixels: config.diffPixels, fuzz: config.fuzz });
     newShots += r.newFiles;
     e.shots = r.shots;
-    e.changed = !!base && describeChange(base, r.shots).change !== "same";
+    // A screen that changes on its own says nothing about whether shared code changed it.
+    e.changed = !volatile.has(t) && !!base && describeChange(base, r.shots).change !== "same";
   };
 
   try {
@@ -212,7 +225,7 @@ export async function capture(
           // A link check does not open tabs or popups, so offer what they linked to last time.
           for (const lt of prevBy.get(t)?.linksOut ?? []) { const lp = prevBy.get(lt)?.path; if (lp) offer(lp, t); }
         }
-        shootEntry(t, e);
+        await shootEntry(t, e);
         entries.set(t, e);
         log(`  ${String(n).padStart(4)} ${path}  ${wantShot ? `${v.shots.length} states${!prevBy.has(t) ? ", new" : e.changed ? ", changed" : ""}` : "checked"}${v.consoleErrors.length ? `, ${v.consoleErrors.length} console errors` : ""}`);
         break;
@@ -229,7 +242,7 @@ export async function capture(
     // Shared code: when enough samples changed, re-shoot everything that imports it.
     const escalated = new Set<string>();
     const shared = plan.shared.map((g) => {
-      const shot = g.samples.filter((t) => entries.get(t)?.shots);
+      const shot = g.samples.filter((t) => entries.get(t)?.shots && !volatile.has(t));
       const changedSamples = shot.filter((t) => entries.get(t)!.changed);
       const esc = mode === "changes" && shot.length > 0 && changedSamples.length / shot.length >= config.escalateRatio;
       if (esc) for (const t of g.importers) escalated.add(t);
@@ -240,7 +253,7 @@ export async function capture(
     for (const t of pending) {
       const e = entries.get(t)!;
       const v = await session.visit(e.path, true, undefined, (fp) => matcher(fp) === t);
-      if (!v.error) { e.visit = v; shootEntry(t, e); }
+      if (!v.error) { e.visit = v; await shootEntry(t, e); }
     }
 
     // Records.
@@ -265,7 +278,7 @@ export async function capture(
       };
       if (e.shots) {
         const baseline = baselineFor(t, e.path);
-        const d = describeChange(baseline, e.shots);
+        const d = settleVolatile(config, t, describeChange(baseline, e.shots), base.prs);
         const diff = !p ? [] : baseline ? d.diff : p.path !== e.path ? [`path ${p.path} -> ${e.path}`] : ["first shot of this record"];
         pages.push({ ...base, capturedRun: runId, change: !p ? "new" : baseline ? d.change : "changed", diff, shots: e.shots });
       } else if (p && p.path === e.path && !e.visit.error && (e.visit.status ?? 200) < 400) {
@@ -282,7 +295,7 @@ export async function capture(
     const wanted = new Set<string>([...plan.own.keys(), ...escalated, ...plan.shared.flatMap((g) => g.samples)]);
     // A shared file whose samples could not be judged is still owed to everything that imports it.
     for (const g of plan.shared) {
-      const judged = mode === "changes" && g.samples.some((t) => entries.get(t)?.shots);
+      const judged = mode === "changes" && g.samples.some((t) => entries.get(t)?.shots && !volatile.has(t));
       if (!judged) for (const t of g.importers) wanted.add(t);
     }
     // A run that should have been full (globals changed, the last full run is stale) but was not owes every screen.

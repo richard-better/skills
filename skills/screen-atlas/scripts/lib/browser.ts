@@ -126,18 +126,36 @@ export class Session {
     return join(this.tmp, `${++this.shotCount}.png`);
   }
 
+  private shotOptions() {
+    return { animations: "disabled", caret: "hide", mask: this.config.mask.map((s) => this.page.locator(s)), maskColor: "#9a9a9a" };
+  }
+
+  // A named state of a screen, reached by its own link: the page alone, no tabs or popups.
+  async shootState(path: string, accept: (finalPath: string) => boolean): Promise<{ png?: string; problem?: string }> {
+    if (!this.page || this.page.isClosed()) await this.newPage();
+    try {
+      const status = await this.goto(path);
+      if (status !== undefined && status >= 400) return { problem: `HTTP ${status}` };
+      const finalPath = this.currentPath();
+      if (!accept(finalPath)) return { problem: `redirects to ${finalPath}` };
+      return { png: await this.shootPage() };
+    } catch (e) {
+      return { problem: String((e as Error).message ?? e).split("\n")[0] };
+    }
+  }
+
   private async shootPage(): Promise<string> {
     const { width, height } = this.config.viewport;
     const full = await this.page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0)).catch(() => height);
     const h = Math.max(height, Math.min(full, this.config.maxPageHeight));
     const png = this.nextPng();
-    await this.page.screenshot({ path: png, fullPage: h > height, clip: { x: 0, y: 0, width, height: h }, animations: "disabled", caret: "hide" });
+    await this.page.screenshot({ path: png, fullPage: h > height, clip: { x: 0, y: 0, width, height: h }, ...this.shotOptions() });
     return png;
   }
 
   private async shootViewport(): Promise<string> {
     const png = this.nextPng();
-    await this.page.screenshot({ path: png, animations: "disabled", caret: "hide" });
+    await this.page.screenshot({ path: png, ...this.shotOptions() });
     return png;
   }
 

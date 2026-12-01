@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { join } from "node:path";
 import type { Commit } from "./git.ts";
 
-export type ShotKind = "page" | "tab" | "popup";
+export type ShotKind = "page" | "tab" | "popup" | "state";
 export type Change = "new" | "changed" | "same" | "carried";
 
 export interface Shot {
