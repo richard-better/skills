@@ -1,5 +1,6 @@
 // Decides which templates the commits since the last run touched.
-import { relative } from "node:path";
+import { existsSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
 import type { Config } from "./config.ts";
 import { changedFiles, hasCommit, head, resolveRef, type Commit } from "./git.ts";
 import type { Route } from "./routes.ts";
@@ -20,7 +21,26 @@ export interface ChangePlan {
   own: Map<string, { files: string[]; prs: Commit[] }>;
   shared: SharedGroup[];
   globalsHit: string[];
+  globalsPrs: Commit[];
   unmapped: string[];
+}
+
+const PLATFORM_SUFFIX = /\.(web|ios|android|native)(?=\.[^./]+$)/;
+
+// A deleted file has no importers left in HEAD's graph. Find who it served from what is still there:
+// a platform variant's sibling, or the routes under a deleted layout.
+function deletedFileUsers(file: string, repoRoot: string, routes: Route[], importers: Map<string, Set<string>>): Set<string> | undefined {
+  if (existsSync(join(repoRoot, file))) return undefined;
+  const users = new Set<string>();
+  const stem = file.replace(PLATFORM_SUFFIX, "").replace(/\.[^./]+$/, "");
+  for (const [f, ts] of importers) {
+    if (f !== file && f.replace(PLATFORM_SUFFIX, "").replace(/\.[^./]+$/, "") === stem) for (const t of ts) users.add(t);
+  }
+  if (/^(_?layout|template)(\.[a-z]+)*\.[jt]sx?$/.test(basename(file))) {
+    const dir = join(repoRoot, dirname(file)) + "/";
+    for (const r of routes) if (r.files.some((f) => f.startsWith(dir))) users.add(r.template);
+  }
+  return users;
 }
 
 function globToRegExp(glob: string): RegExp {
@@ -52,7 +72,7 @@ export function planChanges(opts: {
   forceFull?: boolean;
 }): ChangePlan {
   const { config, repoRoot, routes, importers, prev } = opts;
-  const plan: ChangePlan = { head: head(repoRoot), full: false, reason: "", own: new Map(), shared: [], globalsHit: [], unmapped: [] };
+  const plan: ChangePlan = { head: head(repoRoot), full: false, reason: "", own: new Map(), shared: [], globalsHit: [], globalsPrs: [], unmapped: [] };
   if (opts.forceFull) { plan.full = true; plan.reason = "--full"; }
   const baseRef = opts.since ?? prev?.commit;
   if (!baseRef) {
@@ -61,7 +81,11 @@ export function planChanges(opts: {
     return plan;
   }
   if (!hasCommit(repoRoot, baseRef)) {
-    throw new Error(`Commit ${baseRef} is not in this clone. If the clone is shallow, run git fetch --unshallow.`);
+    if (opts.since) throw new Error(`Commit ${baseRef} is not in this clone.`);
+    // The last run was taken on a commit this clone lacks (a deleted or rewritten branch): start over from a full run.
+    plan.full = true;
+    plan.reason = `the last run's commit ${baseRef.slice(0, 12)} is not in this clone`;
+    return plan;
   }
   plan.base = resolveRef(repoRoot, baseRef);
   if (!plan.full) plan.reason = `commits since ${plan.base.slice(0, 12)}`;
@@ -80,8 +104,8 @@ export function planChanges(opts: {
   const outPrefix = relative(repoRoot, config.outDir) + "/";
   for (const [file, commits] of changedFiles(repoRoot, plan.base)) {
     if (file.startsWith(outPrefix)) continue;
-    if (globals.some((g) => g.test(file))) { plan.globalsHit.push(file); continue; }
-    const users = importers.get(file);
+    if (globals.some((g) => g.test(file))) { plan.globalsHit.push(file); plan.globalsPrs = dedupe([...plan.globalsPrs, ...commits]); continue; }
+    const users = importers.get(file) ?? deletedFileUsers(file, repoRoot, routes, importers);
     if (!users?.size) { plan.unmapped.push(file); continue; }
     if (users.size / total <= config.sharedRatio) {
       for (const t of users) {

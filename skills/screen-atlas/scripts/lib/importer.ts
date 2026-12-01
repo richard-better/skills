@@ -26,7 +26,7 @@ export function importRun(config: Config, manifestPath: string): Run {
   const manifest: Manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const baseDir = dirname(resolve(manifestPath));
   const prep = prepare(config, {});
-  const { store, repo, routes, prev, plan } = prep;
+  const { store, repo, routes, prev, plan, lastShot } = prep;
   store.ensure();
   const templates = routes.map((r) => r.template);
   const sectionOf = new Map(routes.map((r) => [r.template, r.section]));
@@ -38,8 +38,11 @@ export function importRun(config: Config, manifestPath: string): Run {
   let newShots = 0;
   let n = 0;
 
+  const seen = new Map<string, string>();
   for (const s of manifest.screens) {
     const template = s.template ?? matcher(s.path) ?? s.path;
+    if (seen.has(template)) throw new Error(`Manifest screens ${seen.get(template)} and ${s.path} are both ${template}; keep one per template.`);
+    seen.set(template, s.path);
     const raw: RawShot[] = s.shots.map((shot) => {
       const src = resolve(baseDir, shot.file);
       if (!existsSync(src)) throw new Error(`Manifest shot ${src} does not exist.`);
@@ -48,15 +51,16 @@ export function importRun(config: Config, manifestPath: string): Run {
       return { kind: shot.kind ?? "page", name: shot.name ?? (shot.kind && shot.kind !== "page" ? shot.file : "page"), png };
     });
     const p = prevBy.get(template);
-    const samePath = p?.path === s.path;
-    const r = storeShots({ raw, screenSlug: slug(template), shotsDir: store.shotsDir, previous: samePath ? p!.shots : [], diffPixels: config.diffPixels, fuzz: config.fuzz });
+    const last = p?.path === s.path && p.shots.length ? p : lastShot.get(template);
+    const baseline = last?.path === s.path ? last : undefined;
+    const r = storeShots({ raw, screenSlug: slug(template), shotsDir: store.shotsDir, previous: baseline?.shots ?? [], diffPixels: config.diffPixels, fuzz: config.fuzz });
     newShots += r.newFiles;
-    const d = describeChange(samePath ? p : undefined, r.shots);
+    const d = describeChange(baseline, r.shots);
     const links = (s.linksOut ?? []).map((l) => (templates.includes(l) ? l : matcher(l) ?? l));
     pages.push({
       path: s.path, template, section: sectionOf.get(template) ?? config.section(template), title: s.title ?? "",
-      capturedRun: runId, change: !p ? "new" : samePath ? d.change : "changed", diff: !p || samePath ? d.diff : [`path ${p.path} -> ${s.path}`],
-      prs: plan.own.get(template)?.prs ?? [], linksOut: [...new Set(links)], linksIn: [], consoleErrors: s.consoleErrors ?? [], shots: r.shots,
+      capturedRun: runId, change: !p ? "new" : baseline ? d.change : "changed", diff: !p ? [] : baseline ? d.diff : p.path !== s.path ? [`path ${p.path} -> ${s.path}`] : ["first shot of this record"],
+      prs: pendingFor(plan, [template])![0].prs, linksOut: [...new Set(links)], linksIn: [], consoleErrors: s.consoleErrors ?? [], shots: r.shots,
     });
   }
   const covered = new Set(pages.map((p) => p.template));

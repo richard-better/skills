@@ -162,6 +162,43 @@ describe("package exports and platforms", () => {
   });
 });
 
+describe("change detection from git", () => {
+  const sh = (cwd: string, ...args: string[]) => execFileSync(args[0], args.slice(1), { cwd, encoding: "utf8" });
+  const repo = () => {
+    const d = realpathSync(mkdtempSync(join(tmpdir(), "atlas-git-")));
+    touch(d, ["app/layout.tsx", "app/page.tsx", "app/settings/layout.tsx", "app/settings/page.tsx", "app/settings/team/page.tsx", "components/Button.tsx", "components/Button.web.tsx"]);
+    writeFileSync(join(d, "app/settings/page.tsx"), `import { Button } from "../../components/Button";\n`);
+    writeFileSync(join(d, "screen-atlas.config.ts"), `export default { routes: { kind: "next-app", dir: "app" }, sharedRatio: 0.7 };\n`);
+    sh(d, "git", "init", "-q");
+    sh(d, "git", "add", "-A");
+    sh(d, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init");
+    const run = (commit: string) => {
+      mkdirSync(join(d, "screen-atlas/runs"), { recursive: true });
+      const pages = ["/", "/settings", "/settings/team"].map((t) => ({ path: t, template: t, section: "x", title: "", capturedRun: "r", change: "new", diff: [], prs: [], linksOut: [], linksIn: [], consoleErrors: [], shots: [] }));
+      writeFileSync(join(d, "screen-atlas/runs/2026-01-01_0000.json"), JSON.stringify({ id: "2026-01-01_0000", createdAt: new Date().toISOString(), mode: "full", commit, pages }));
+    };
+    return { d, run };
+  };
+
+  test("a deleted layout or platform variant still marks the screens it served", () => {
+    const { d, run } = repo();
+    run(sh(d, "git", "rev-parse", "HEAD").trim());
+    sh(d, "git", "rm", "-q", "app/settings/layout.tsx", "components/Button.web.tsx");
+    sh(d, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "chore: drop the settings layout (#5)");
+    const out = execFileSync("bun", [ATLAS, "changes"], { cwd: d, encoding: "utf8" });
+    expect(out).toMatch(/\/settings\s+app\/settings\/layout\.tsx, components\/Button\.web\.tsx\s+\(#5\)/);
+    expect(out).toMatch(/\/settings\/team\s+app\/settings\/layout\.tsx\s+\(#5\)/);
+    expect(out).not.toContain("no route imports");
+  });
+
+  test("a last run on a commit this clone lacks starts over with a full run", () => {
+    const { d, run } = repo();
+    run("0123456789abcdef0123456789abcdef01234567");
+    const out = execFileSync("bun", [ATLAS, "changes"], { cwd: d, encoding: "utf8" });
+    expect(out).toContain("Everything re-shoots: the last run's commit 0123456789ab is not in this clone.");
+  });
+});
+
 describe("summary", () => {
   test("stays under GitHub's PR body cap however long the lists are", () => {
     const gone = Array.from({ length: 3000 }, (_, i) => ({ template: `/removed/route-number-${i}/[id]`, path: `/removed/route-number-${i}/1` }));
@@ -226,6 +263,8 @@ describe("crawl a fixture app", () => {
     expect(run.redirects).toEqual([{ template: "/old", path: "/old", to: "/settings" }]);
     expect(run.brokenLinks).toEqual([{ from: "/settings", to: "/docs/missing", status: 404 }]);
     expect(requests).not.toContain("GET /deleted");
+    expect(requests).not.toContain("POST /submit"); // a submit button tied to its form with form="f"
+    expect(requests).not.toContain("POST /toggle"); // an aria-pressed toggle
     for (const f of ["runs.json", "history.json", "CATALOGUE.md", "atlas.html"]) expect(existsSync(join(app, "screen-atlas", f))).toBe(true);
     expect(readFileSync(join(app, "screen-atlas/atlas.html"), "utf8")).toContain('"t":"/projects/[id]"');
     commit("chore: atlas");
@@ -238,6 +277,9 @@ describe("crawl a fixture app", () => {
     expect(run.mode).toBe("changes");
     expect(run.counts).toMatchObject({ screens: 6, carried: 5, same: 1, changed: 0, newShots: 0 });
     expect(readdirSync(join(app, "screen-atlas/shots")).length).toBe(before);
+    // /secret/1 is linked only from the More menu, which a link check does not open.
+    expect(page(run, "/settings").linksOut).toContain("/secret/[id]");
+    expect(page(run, "/secret/[id]").linksIn).toContain("/settings");
     commit("chore: atlas");
   }, 120000);
 
@@ -261,6 +303,7 @@ describe("crawl a fixture app", () => {
     const run = lastRun();
     expect(run.shared[0]).toMatchObject({ file: "src/components/Shell.tsx", escalated: true });
     expect(run.counts).toMatchObject({ changed: 5, carried: 0 });
+    expect(page(run, "/projects/[id]").prs).toEqual([expect.objectContaining({ pr: 8 })]);
     const history = JSON.parse(readFileSync(join(app, "screen-atlas/history.json"), "utf8"));
     expect(history["/projects/[id]"].events.map((e: any) => e.change)).toEqual(["new", "changed", "changed"]);
     commit("chore: atlas");
@@ -285,6 +328,22 @@ describe("crawl a fixture app", () => {
     atlas("capture");
     expect(page(lastRun(), "/projects")).toMatchObject({ change: "changed", prs: [{ pr: 9 }] });
     expect(lastRun().pending).toEqual([]);
+  }, 180000);
+
+  test("a globals change an --only run skipped leaves every screen pending", () => {
+    writeFileSync(join(app, "src/theme.css"), 'body { --accent: "#a33"; }\n');
+    commit("feat: new accent (#10)");
+    atlas("capture", "--only", "/settings");
+    const skipped = lastRun();
+    expect(skipped.pending.map((p: any) => p.template)).toEqual(["/", "/projects", "/projects/[id]", "/secret/[id]"]);
+    expect(page(skipped, "/settings").prs).toEqual([expect.objectContaining({ pr: 10 })]);
+    commit("chore: atlas");
+    atlas("capture");
+    const run = lastRun();
+    // Everything the --only run skipped is re-shot; /settings, which it did shoot, carries.
+    expect(run.counts).toMatchObject({ changed: 4 });
+    expect(page(run, "/settings").change).toBe("carried");
+    expect(page(run, "/projects").prs).toEqual([expect.objectContaining({ pr: 10 })]);
   }, 180000);
 
   test("contact sheets tile a run's screens", () => {

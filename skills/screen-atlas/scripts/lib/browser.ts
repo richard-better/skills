@@ -1,6 +1,6 @@
 // A signed-in browser that visits one page, collects its links, and photographs its states.
 import { createRequire } from "node:module";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -48,6 +48,7 @@ export class Session {
   private errors: string[] = [];
   private tmp = mkdtempSync(join(tmpdir(), "screen-atlas-"));
   private shotCount = 0;
+  private closePopups = false;
 
   private constructor(config: Config) {
     this.config = config;
@@ -78,11 +79,11 @@ export class Session {
       else add();
     }, FREEZE_CSS);
     await s.newPage();
-    // Windows a click opens are not part of the atlas.
-    s.context.on("page", (p: any) => { if (p !== s.page) p.close().catch(() => {}); });
     if (config.login) {
       await config.login({ page: s.page, context: s.context, baseUrl: config.baseUrl });
     }
+    // From here on, windows a click opens are not part of the atlas. Login may still use them (OAuth).
+    s.closePopups = true;
     return s;
   }
 
@@ -95,10 +96,12 @@ export class Session {
       if (m.type() === "error" && !/\/favicon\.ico/.test(m.location()?.url ?? "")) this.errors.push(m.text().slice(0, 300));
     });
     this.page.on("pageerror", (e: any) => this.errors.push(`${e.name ?? "Error"}: ${String(e.message ?? e).slice(0, 280)}`));
+    this.page.on("popup", (p: any) => { if (this.closePopups) p.close().catch(() => {}); });
   }
 
   async close(): Promise<void> {
     await this.browser?.close().catch(() => {});
+    rmSync(this.tmp, { recursive: true, force: true });
   }
 
   private async settle(): Promise<void> {
@@ -153,7 +156,8 @@ export class Session {
     }, OVERLAY).catch(() => 0);
   }
 
-  async visit(path: string, shoot: boolean, collectLink: (href: string) => void = () => {}): Promise<Visit> {
+  // accept(finalPath) says whether the page landed on the template being visited; a redirect elsewhere is not shot.
+  async visit(path: string, shoot: boolean, collectLink: (href: string) => void = () => {}, accept: (finalPath: string) => boolean = () => true): Promise<Visit> {
     if (!this.page || this.page.isClosed()) await this.newPage();
     this.errors = [];
     const v: Visit = { path, finalPath: path, title: "", links: [], consoleErrors: [], shots: [] };
@@ -165,7 +169,7 @@ export class Session {
         return (h1 || document.title || "").replace(/\s+/g, " ").slice(0, 140);
       });
       v.links = await this.anchors();
-      if (shoot && (v.status === undefined || v.status < 400)) {
+      if (shoot && (v.status === undefined || v.status < 400) && accept(v.finalPath)) {
         v.shots.push({ kind: "page", name: "page", png: await this.shootPage() });
         await this.shootTabs(path, v, collectLink);
         await this.shootPopups(path, v, collectLink);
@@ -231,8 +235,10 @@ export class Session {
         el.removeAttribute("data-atlas-control");
         const role = el.getAttribute("role") ?? "";
         if (["tab", "switch", "checkbox", "radio", "menuitemcheckbox", "menuitemradio", "option"].includes(role)) continue;
+        if (el.hasAttribute("aria-pressed")) continue; // a toggle changes state
         if (el.closest('a[href], [role="dialog"], [role="menu"], dialog')) continue;
-        if ((el as HTMLButtonElement).type === "submit" && el.closest("form")) continue;
+        // .form also covers a button tied to a form elsewhere with form="id".
+        if ((el as HTMLButtonElement).type === "submit" && (el as HTMLButtonElement).form) continue;
         if ((el as HTMLButtonElement).disabled || el.getAttribute("aria-disabled") === "true" || !visible(el)) continue;
         const name = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 60);
         if (!name) continue;

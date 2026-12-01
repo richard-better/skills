@@ -1,5 +1,5 @@
 // Loads screen-atlas.config.ts and fills in defaults.
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -65,8 +65,10 @@ export const DEFAULT_SKIP_WORDS = [
   "stop", "pause", "resume", "archive", "unarchive", "restore", "pay", "purchase", "buy", "checkout",
   "invite", "sign out", "log out", "logout", "deploy", "merge", "revoke", "reset", "disconnect",
   "connect", "leave", "duplicate", "import", "upload", "sync", "refresh", "generate", "regenerate",
-  "enable", "disable", "subscribe", "unsubscribe", "cancel subscription", "mark as", "clear",
-  "theme", "dark mode", "light mode", "language",
+  "enable", "disable", "subscribe", "unsubscribe", "cancel subscription", "clear",
+  "update", "create", "apply", "add to", "rename", "move", "transfer", "assign", "unassign", "book",
+  "star", "unstar", "like", "unlike", "follow", "unfollow", "pin", "unpin", "favorite", "favourite", "vote",
+  "join", "mark", "theme", "dark mode", "light mode", "language",
 ];
 
 export const DEFAULT_SKIP_PATHS = [/\/(log-?out|sign-?out)\b/i, /\/api\//];
@@ -78,12 +80,14 @@ function defaultSection(template: string): string {
 }
 
 export async function loadConfig(path?: string): Promise<Config> {
-  const configPath = resolve(path ?? process.env.ATLAS_CONFIG ?? "screen-atlas.config.ts");
-  if (!existsSync(configPath)) {
+  const given = resolve(path ?? process.env.ATLAS_CONFIG ?? "screen-atlas.config.ts");
+  if (!existsSync(given)) {
     throw new Error(
-      `No config at ${configPath}. Copy references/example.config.ts there, or pass --config <file>.`,
+      `No config at ${given}. Copy references/example.config.ts there, or pass --config <file>.`,
     );
   }
+  // git reports real paths; a config reached through a symlink (macOS /tmp) must compare in the same terms.
+  const configPath = realpathSync(given);
   const mod = await import(pathToFileURL(configPath).href);
   const user: UserConfig = mod.default ?? mod;
   if (!user.routes) throw new Error(`${configPath} sets no routes.`);

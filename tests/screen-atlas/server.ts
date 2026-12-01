@@ -9,8 +9,9 @@ const read = (file: string, name: string) => readFileSync(join(dir, file), "utf8
 
 function layout(body: string): string {
   const brand = read("src/components/Shell.tsx", "brand");
+  const accent = readFileSync(join(dir, "src/theme.css"), "utf8").match(/--accent: "([^"]+)"/)?.[1] ?? "#234";
   return `<!doctype html><html><head><title>${brand}</title><style>
-    body { font: 16px sans-serif; margin: 0; } nav { background: #234; padding: 12px; } nav a { color: #fff; margin-right: 12px; }
+    body { font: 16px sans-serif; margin: 0; } nav { background: ${accent}; padding: 12px; } nav a { color: #fff; margin-right: 12px; }
     main { padding: 16px; } [role=menu], [role=dialog] { position: fixed; top: 80px; left: 80px; background: #fff; border: 2px solid #000; padding: 20px; }
     .clock { color: #777; }
   </style></head><body><nav><b style="color:#fc0">${brand}</b> <a href="/">Home</a><a href="/projects">Projects</a><a href="/settings">Settings</a></nav>
@@ -34,6 +35,8 @@ const pages: Record<string, () => string> = {
     </script>`,
   "/settings": () => `<h1>${read("src/pages/Settings.tsx", "heading")}</h1><a href="/docs/missing">A broken link</a>
     <button aria-haspopup="menu" id="more">More</button>
+    <form id="f" method="post" action="/submit"></form><button form="f">Go</button>
+    <button aria-pressed="false" onclick="fetch('/toggle', { method: 'POST' })">Toggle</button>
     <script>more.onclick = () => { const m = document.createElement("div"); m.setAttribute("role", "menu"); m.innerHTML = '<a href="/secret/1">Only in this menu</a>';
       document.body.appendChild(m); addEventListener("keydown", (e) => { if (e.key === "Escape") m.remove(); }, { once: true }); };</script>`,
   "/secret/1": () => `<h1>Secret page</h1>`,
@@ -42,7 +45,7 @@ const pages: Record<string, () => string> = {
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://x");
   const path = url.pathname.replace(/\/$/, "") || "/";
-  console.log(`GET ${path}`);
+  console.log(`${req.method} ${path}`);
   if (path === "/login") {
     res.writeHead(200, { "content-type": "text/html" });
     res.end(`<!doctype html><button onclick="document.cookie='session=1;path=/'; location.href='/'">Sign in</button>`);

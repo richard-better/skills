@@ -29,7 +29,7 @@ Commands:
 Options:
   --config <file>        Config file (default ./screen-atlas.config.ts, or $ATLAS_CONFIG).
   --summary <file>       Write the run's changes as Markdown (capture, import, index).
-  --link-base <url>      Prefix for image links in the summary, e.g. the blob URL of the pushed branch's shots/.`;
+  --link-base <url>      Prefix for image links in the summary: https://github.com/<owner>/<repo>/raw/<branch>/<out>/shots/`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

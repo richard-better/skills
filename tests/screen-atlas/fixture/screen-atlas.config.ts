@@ -17,6 +17,7 @@ export default {
   viewport: { width: 800, height: 500 },
   settleMs: 50,
   sharedRatio: 0.5,
+  globals: ["src/theme.css"],
   login: async ({ page, baseUrl }: { page: any; baseUrl: string }) => {
     await page.goto(`${baseUrl}/login`);
     await page.getByRole("button", { name: "Sign in" }).click();

@@ -91,21 +91,22 @@ export class Store {
     return JSON.parse(readFileSync(join(this.runsDir, `${id}.json`), "utf8"));
   }
 
+  // Oldest first, by when each run was taken: ids from machines in different time zones do not sort by name.
   runs(): Run[] {
-    return this.runIds().map((id) => this.readRun(id));
+    return this.runIds().map((id) => this.readRun(id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
   }
 
   latest(): Run | undefined {
-    const ids = this.runIds();
-    return ids.length ? this.readRun(ids.at(-1)!) : undefined;
+    return this.runs().at(-1);
   }
 
+  // UTC, so runs from a laptop and from CI name the same moment the same way.
   newRunId(now = new Date()): string {
     const pad = (n: number) => String(n).padStart(2, "0");
-    const base = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+    const base = `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}_${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}`;
     const taken = new Set(this.runIds());
     if (!taken.has(base)) return base;
-    const withSeconds = `${base}${pad(now.getSeconds())}`;
+    const withSeconds = `${base}${pad(now.getUTCSeconds())}`;
     let id = withSeconds;
     for (let i = 2; taken.has(id); i++) id = `${withSeconds}-${i}`;
     return id;

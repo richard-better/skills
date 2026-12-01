@@ -16,6 +16,8 @@ export interface Prepared {
   routes: Route[];
   importers: Map<string, Set<string>>;
   prev?: Run;
+  // Each template's most recent record that has shots, from any run: the baseline when the last run has none.
+  lastShot: Map<string, PageRecord>;
   plan: ChangePlan;
 }
 
@@ -29,7 +31,9 @@ export function prepare(config: Config, opts: { since?: string; full?: boolean }
   const prev = runs.at(-1);
   const lastFull = [...runs].reverse().find((r) => r.mode === "full");
   const plan = planChanges({ config, repoRoot: repo, routes, importers, prev, lastFull, since: opts.since, forceFull: opts.full });
-  return { config, store, repo, routes, importers, prev, plan };
+  const lastShot = new Map<string, PageRecord>();
+  for (const r of runs) for (const p of r.pages) if (p.shots.length) lastShot.set(p.template, p);
+  return { config, store, repo, routes, importers, prev, lastShot, plan };
 }
 
 interface Entry {
@@ -44,6 +48,7 @@ export function pendingFor(plan: ChangePlan, templates: string[]): Run["pending"
   return templates.sort().map((template) => {
     const prs = [...(plan.own.get(template)?.prs ?? [])];
     for (const g of plan.shared) if (g.importers.includes(template)) prs.push(...g.prs);
+    prs.push(...plan.globalsPrs);
     return { template, prs: [...new Map(prs.map((c) => [c.sha, c])).values()] };
   });
 }
@@ -88,7 +93,7 @@ export async function capture(
 ): Promise<Run> {
   const log = opts.log ?? ((s: string) => console.log(s));
   const prep = prepare(config, { full: opts.full });
-  const { store, repo, routes, prev, plan } = prep;
+  const { store, repo, routes, prev, plan, lastShot } = prep;
   store.ensure();
   const templates = routes.map((r) => r.template);
   const sectionOf = new Map(routes.map((r) => [r.template, r.section]));
@@ -105,8 +110,9 @@ export async function capture(
   const shoot = new Set<string>([...plan.own.keys(), ...plan.shared.flatMap((g) => g.samples)]);
   const needsShot = (t: string, path: string): boolean => {
     if (mode === "full") return true;
-    if (only) return only.has(t);
     const p = prevBy.get(t);
+    // Even an --only run shoots new templates and changed records; carrying a different record's shot would be wrong.
+    if (only) return only.has(t) || !p || p.path !== path;
     return shoot.has(t) || !p || p.path !== path || !p.shots.length;
   };
 
@@ -129,8 +135,9 @@ export async function capture(
   const MAX_ATTEMPTS = 6; // candidate paths tried per template before giving up on it
   const hasUntried = (t: string) => (attempts.get(t) ?? 0) < MAX_ATTEMPTS && (candidates.get(t) ?? []).some((p) => !tried.has(p));
   // `queued` holds what is waiting in the queue; a template comes back whenever a new candidate turns up for it.
+  // Takes a URL from the page, or an app path ("/projects/1") from the config or an earlier run.
   const offer = (href: string, from?: string) => {
-    const path = normalizePath(href, config.baseUrl);
+    const path = href.startsWith("/") && !href.startsWith("//") ? href.replace(/\/+$/, "") || "/" : normalizePath(href, config.baseUrl);
     if (!path || matchesAny(path, config.skipPaths)) return;
     const t = matcher(path);
     if (!t) return;
@@ -141,13 +148,20 @@ export async function capture(
     if (!entries.has(t) && !queued.has(t) && hasUntried(t)) { queued.add(t); queue.push(t); }
   };
 
+  // What a new shot of this record compares against: the last shot of the same record, even if the last run had none.
+  const baselineFor = (t: string, path: string): PageRecord | undefined => {
+    const p = prevBy.get(t);
+    if (p?.path === path && p.shots.length) return p;
+    const l = lastShot.get(t);
+    return l?.path === path ? l : undefined;
+  };
   const shootEntry = (t: string, e: Entry) => {
     if (!e.visit.shots.length) return;
-    const prevShots = prevBy.get(t)?.path === e.path ? prevBy.get(t)!.shots : [];
-    const r = storeShots({ raw: e.visit.shots as RawShot[], screenSlug: slug(t), shotsDir: store.shotsDir, previous: prevShots, diffPixels: config.diffPixels, fuzz: config.fuzz });
+    const base = baselineFor(t, e.path);
+    const r = storeShots({ raw: e.visit.shots as RawShot[], screenSlug: slug(t), shotsDir: store.shotsDir, previous: base?.shots ?? [], diffPixels: config.diffPixels, fuzz: config.fuzz });
     newShots += r.newFiles;
     e.shots = r.shots;
-    e.changed = prevShots.length > 0 && describeChange(prevBy.get(t), r.shots).change !== "same";
+    e.changed = !!base && describeChange(base, r.shots).change !== "same";
   };
 
   try {
@@ -175,7 +189,7 @@ export async function capture(
         attempts.set(t, (attempts.get(t) ?? 0) + 1);
         tried.add(path);
         const wantShot = needsShot(t, path);
-        const v = await session.visit(path, wantShot, (href) => offer(href, t));
+        const v = await session.visit(path, wantShot, (href) => offer(href, t), (fp) => matcher(fp) === t);
         n++;
         const landed = matcher(v.finalPath);
         for (const href of v.links) offer(href, landed ?? t);
@@ -194,6 +208,10 @@ export async function capture(
           continue;
         }
         const e: Entry = { path, visit: v };
+        if (!wantShot) {
+          // A link check does not open tabs or popups, so offer what they linked to last time.
+          for (const lt of prevBy.get(t)?.linksOut ?? []) { const lp = prevBy.get(lt)?.path; if (lp) offer(lp, t); }
+        }
         shootEntry(t, e);
         entries.set(t, e);
         log(`  ${String(n).padStart(4)} ${path}  ${wantShot ? `${v.shots.length} states${!prevBy.has(t) ? ", new" : e.changed ? ", changed" : ""}` : "checked"}${v.consoleErrors.length ? `, ${v.consoleErrors.length} console errors` : ""}`);
@@ -221,14 +239,18 @@ export async function capture(
     if (pending.length) log(`Shared code changed on ${shared.filter((s) => s.escalated).length} files; re-shooting ${pending.length} more screens.`);
     for (const t of pending) {
       const e = entries.get(t)!;
-      const v = await session.visit(e.path, true);
+      const v = await session.visit(e.path, true, undefined, (fp) => matcher(fp) === t);
       if (!v.error) { e.visit = v; shootEntry(t, e); }
     }
 
     // Records.
+    // A screen shot this run is credited with every commit that reached its code: its own, shared and global files.
     const prsFor = (t: string): Commit[] => {
       const all = [...(plan.own.get(t)?.prs ?? [])];
-      for (const g of plan.shared) if (g.importers.includes(t) && (escalated.has(t) || g.samples.includes(t))) all.push(...g.prs);
+      if (entries.get(t)?.shots) {
+        for (const g of plan.shared) if (g.importers.includes(t)) all.push(...g.prs);
+        all.push(...plan.globalsPrs);
+      }
       return [...new Map(all.map((c) => [c.sha, c])).values()];
     };
     const pages: PageRecord[] = [];
@@ -242,11 +264,13 @@ export async function capture(
         error: e.visit.error, prs: prsFor(t), linksOut: links, linksIn: [], consoleErrors: e.visit.consoleErrors,
       };
       if (e.shots) {
-        const samePath = p?.path === e.path;
-        const d = describeChange(samePath ? p : undefined, e.shots);
-        pages.push({ ...base, capturedRun: runId, change: !p ? "new" : samePath ? d.change : "changed", diff: !p || samePath ? d.diff : [`path ${p.path} -> ${e.path}`], shots: e.shots });
+        const baseline = baselineFor(t, e.path);
+        const d = describeChange(baseline, e.shots);
+        const diff = !p ? [] : baseline ? d.diff : p.path !== e.path ? [`path ${p.path} -> ${e.path}`] : ["first shot of this record"];
+        pages.push({ ...base, capturedRun: runId, change: !p ? "new" : baseline ? d.change : "changed", diff, shots: e.shots });
       } else if (p && p.path === e.path && !e.visit.error && (e.visit.status ?? 200) < 400) {
-        pages.push({ ...base, title: base.title || p.title, capturedRun: p.capturedRun, change: "carried", diff: [], shots: p.shots });
+        const linksOut = [...new Set([...base.linksOut, ...p.linksOut])].sort();
+        pages.push({ ...base, linksOut, title: base.title || p.title, capturedRun: p.capturedRun, change: "carried", diff: [], shots: p.shots });
       } else {
         // A screen that failed again the same way is unchanged; one that lost its shots changed.
         const again = p && p.path === e.path && !p.shots.length;
@@ -256,7 +280,13 @@ export async function capture(
     const reached = new Set(pages.map((p) => p.template));
     // What this run should have re-shot but did not stays pending, so the next run's diff does not skip it.
     const wanted = new Set<string>([...plan.own.keys(), ...escalated, ...plan.shared.flatMap((g) => g.samples)]);
-    if (mode !== "changes") for (const g of plan.shared) for (const t of g.importers) wanted.add(t);
+    // A shared file whose samples could not be judged is still owed to everything that imports it.
+    for (const g of plan.shared) {
+      const judged = mode === "changes" && g.samples.some((t) => entries.get(t)?.shots);
+      if (!judged) for (const t of g.importers) wanted.add(t);
+    }
+    // A run that should have been full (globals changed, the last full run is stale) but was not owes every screen.
+    if (plan.full && mode !== "full") for (const t of templates) wanted.add(t);
     // Only screens that rendered and were skipped: an unreached or failing screen is shot anyway once it renders again.
     const skipped = (t: string) => { const e = entries.get(t); return !!e && !e.shots && !e.visit.error && (e.visit.status ?? 200) < 400; };
     const pendingWork = pendingFor(plan, [...wanted].filter(skipped));

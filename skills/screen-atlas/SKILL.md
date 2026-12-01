@@ -9,7 +9,7 @@ description: Build and maintain a screen atlas of an app - every page, tab, menu
 
 Commit the output. Each run is one JSON file, and all runs share one pool of screenshots, so a screen that did not change costs nothing new.
 
-Run it only against a local or throwaway stack with seed data, never production or a real customer's account. It clicks real controls. It skips controls whose names sound like they change data (delete, save, send, approve, run and similar), submit buttons, switches and checkboxes.
+Run it only against a local or throwaway stack with seed data, never production or a real customer's account. It clicks real controls. It skips controls whose names sound like they change data (delete, save, send, approve, run, update, create and similar), submit buttons, toggles, switches and checkboxes.
 
 ## Output (under the config's `out`)
 
@@ -25,7 +25,7 @@ Run from the directory with `screen-atlas.config.ts`, or pass `--config <file>`.
 
 - `atlas.ts routes` lists route templates, their sections and entry files. Run it first on a new app.
 - `atlas.ts changes [--since <ref>]` lists the templates the commits since the last run touched, with their PRs. It reads git only.
-- `atlas.ts capture` re-shoots what changed and link-checks everything else. Add `--full` to re-shoot everything, or `--only /a,/b/[id]` for just those templates. `--summary <file>` writes the run's changes as Markdown, already cut to fit a PR body. `--link-base <url>` prefixes its image links; pass the blob URL of the branch you will push, ending in `shots/`, or the PR's images break.
+- `atlas.ts capture` re-shoots what changed and link-checks everything else. Add `--full` to re-shoot everything, or `--only /a,/b/[id]` for just those templates. `--summary <file>` writes the run's changes as Markdown, already cut to fit a PR body. `--link-base <url>` prefixes its image links; pass `https://github.com/<owner>/<repo>/raw/<branch>/<out>/shots/` for the branch you will push, or the PR's images break. A `/blob/` URL serves a web page, not the image.
 - `atlas.ts import <manifest>` turns screenshots taken elsewhere into a run. It takes `--summary` and `--link-base` too.
 - `atlas.ts sheets` tiles the latest run's new and changed screens into labelled contact sheets. `--all` takes every screen, `--states` adds tabs and popups, `--run <id>` picks another run.
 - `atlas.ts index` rebuilds `runs.json`, `history.json`, `CATALOGUE.md` and `atlas.html`, and sweeps unused shots.
@@ -41,7 +41,7 @@ Run from the directory with `screen-atlas.config.ts`, or pass `--config <file>`.
 
 - Read `NOTES.md` in the `out` directory first, if it exists.
 - Make the clone complete. If `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow`. Detection diffs against the last run's commit.
-- A refresh runs `capture --summary /tmp/atlas-summary.md --link-base <branch blob URL>/<out>/shots/`. It goes full on its own on a first run, when a `globals` file changed, or when the last full run is older than `fullRefreshDays`. Pass `--full` after a reseed or a theme change.
+- A refresh runs `capture --summary /tmp/atlas-summary.md --link-base https://github.com/<owner>/<repo>/raw/<branch>/<out>/shots/`. It goes full on its own on a first run, when a `globals` file changed, or when the last full run is older than `fullRefreshDays`. Pass `--full` after a reseed or a theme change.
 - Every capture link-checks every screen, even with `--only`. Expect 10 to 30 minutes for a few hundred screens.
 - Leave the database and backend alone during a capture: no reseeds, writes or restarts. A shot taken mid-reseed is stored as if it were real.
 - Read the closing lines: the counts, `redirects`, `broken links`, `looks broken`, and `not reached`.
