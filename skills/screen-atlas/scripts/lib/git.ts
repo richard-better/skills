@@ -8,7 +8,8 @@ export interface Commit {
 }
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
+  // quotePath off: non-ASCII paths come back as written, so they match the import graph.
+  return execFileSync("git", ["-c", "core.quotePath=false", ...args], { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
 }
 
 export function repoRoot(cwd: string): string {

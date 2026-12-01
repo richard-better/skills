@@ -6,7 +6,13 @@ import type { Route } from "./routes.ts";
 const EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".mdx", ".css", ".scss", ".sass", ".less", ".json"];
 const PARSEABLE = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|mdx)$/;
 const IMPORT_RE =
-  /(?:import|export)\s+(?:type\s+)?(?:[\w*{}\s,$]+\s+from\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)|@import\s+(?:url\()?["']([^"']+)["']/g;
+  /(?:import|export)\s+(?:type\s+)?(?:[\w*{}\s,$]+\s+from\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)|@(?:import|use|forward)\s+(?:url\()?["']([^"']+)["']/g;
+const STYLE = /\.(css|scss|sass|less)$/;
+
+// Drops comments so an import split over lines with a comment, or import(/* chunk */ "x"), still parses.
+function stripComments(text: string): string {
+  return text.replace(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, str) => str ?? " ");
+}
 
 interface Alias {
   prefix: string;
@@ -41,6 +47,8 @@ function tsconfigAliases(tsconfigPath: string, seen = new Set<string>()): Alias[
   }
   const opts = json.compilerOptions ?? {};
   const baseDir = resolve(dir, opts.baseUrl ?? ".");
+  // baseUrl alone makes bare imports resolve from it, after every paths entry.
+  if (opts.baseUrl !== undefined) aliases.push({ prefix: "", wildcard: true, targets: [baseDir] });
   for (const [key, vals] of Object.entries<string[]>(opts.paths ?? {})) {
     const wildcard = key.endsWith("*");
     aliases.unshift({
@@ -69,7 +77,7 @@ function workspacePackages(repoRoot: string): Map<string, string> {
     for (const name of readdirSync(dir)) {
       if (name === "node_modules" || name.startsWith(".")) continue;
       const full = join(dir, name);
-      if (!statSync(full).isDirectory()) continue;
+      try { if (!statSync(full).isDirectory()) continue; } catch { continue; } // a dangling symlink
       const pkg = join(full, "package.json");
       if (existsSync(pkg)) {
         const json = readJson(pkg);
@@ -144,16 +152,27 @@ export function exportsTarget(exportsField: unknown, sub: string, conditions: st
   return undefined;
 }
 
+// A package's exports usually point at build output. The source is what commits change, so prefer it:
+// "./dist/button.js" is read as "src/button" when that exists, and build output is used only as a last resort.
+function packageFile(dir: string, target: string, platform: Platform): string | undefined {
+  const built = target.replace(/^\.?\//, "").match(/^(?:dist|build|lib|out|esm|cjs|es)\/(.+?)(?:\.d)?\.(?:m|c)?[jt]sx?$/);
+  if (built) {
+    const src = tryFile(join(dir, "src", built[1]), platform) ?? tryFile(join(dir, built[1]), platform);
+    if (src) return src;
+  }
+  return tryFile(join(dir, target), platform);
+}
+
 function pkgEntry(dir: string, sub: string, platform: Platform): string | undefined {
   const json = readJson(join(dir, "package.json")) ?? {};
   if (json.exports !== undefined) {
     const t = exportsTarget(json.exports, sub, CONDITIONS[platform]);
-    const r = t && tryFile(join(dir, t), platform);
+    const r = t && packageFile(dir, t, platform);
     if (r) return r;
   }
   if (sub) return tryFile(join(dir, sub), platform) ?? tryFile(join(dir, "src", sub), platform);
   const fields = platform === "web" ? [json.source, json.browser, json.module, json.main, json.types] : [json["react-native"], json.source, json.module, json.main, json.types];
-  for (const f of fields) if (typeof f === "string") { const r = tryFile(join(dir, f), platform); if (r) return r; }
+  for (const f of fields) if (typeof f === "string") { const r = packageFile(dir, f, platform); if (r) return r; }
   return tryFile(join(dir, "src", "index"), platform) ?? tryFile(join(dir, "index"), platform);
 }
 
@@ -174,7 +193,13 @@ export class ImportGraph {
 
   private resolveSpec(spec: string, fromFile: string): string | undefined {
     if (spec.startsWith(".") || spec.startsWith("/")) {
-      return tryFile(resolve(dirname(fromFile), spec), this.platform);
+      return tryFile(resolve(dirname(fromFile), spec), this.platform) ?? this.sassPartial(resolve(dirname(fromFile), spec), fromFile);
+    }
+    if (STYLE.test(fromFile)) {
+      // Stylesheets name sibling files bare: @import "theme.css", @use "tokens".
+      const local = resolve(dirname(fromFile), spec);
+      const r = tryFile(local, this.platform) ?? this.sassPartial(local, fromFile);
+      if (r) return r;
     }
     for (const a of this.aliases) {
       if (a.wildcard ? spec.startsWith(a.prefix) : spec === a.prefix) {
@@ -189,13 +214,18 @@ export class ImportGraph {
     return undefined;
   }
 
+  private sassPartial(path: string, fromFile: string): string | undefined {
+    if (!/\.(scss|sass)$/.test(fromFile)) return undefined;
+    return tryFile(join(dirname(path), "_" + path.split("/").at(-1)), this.platform);
+  }
+
   imports(file: string): string[] {
     const hit = this.cache.get(file);
     if (hit) return hit;
     const found: string[] = [];
-    if (PARSEABLE.test(file) || /\.(css|scss|sass|less)$/.test(file)) {
+    if (PARSEABLE.test(file) || STYLE.test(file)) {
       let text = "";
-      try { text = readFileSync(file, "utf8"); } catch {}
+      try { text = stripComments(readFileSync(file, "utf8")); } catch {}
       for (const m of text.matchAll(IMPORT_RE)) {
         const spec = m[1] ?? m[2] ?? m[3] ?? m[4];
         const r = spec && this.resolveSpec(spec, file);

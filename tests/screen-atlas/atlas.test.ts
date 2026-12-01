@@ -4,13 +4,13 @@
 // Uses Google Chrome when it is installed (or $ATLAS_CHROMIUM); otherwise Playwright's own Chromium.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../../skills/screen-atlas/scripts/lib/config.ts";
 import { ImportGraph } from "../../skills/screen-atlas/scripts/lib/graph.ts";
 import { summary } from "../../skills/screen-atlas/scripts/lib/report.ts";
-import { discoverRoutes, makeMatcher, slug } from "../../skills/screen-atlas/scripts/lib/routes.ts";
+import { discoverRoutes, makeMatcher, normalizePath, slug } from "../../skills/screen-atlas/scripts/lib/routes.ts";
 
 const HERE = import.meta.dir;
 const ATLAS = join(HERE, "../../skills/screen-atlas/scripts/atlas.ts");
@@ -38,7 +38,7 @@ describe("route discovery", () => {
   });
 
   test("next-app entry files include every wrapping layout", async () => {
-    const d = mkdtempSync(join(tmpdir(), "atlas-next-layout-"));
+    const d = realpathSync(mkdtempSync(join(tmpdir(), "atlas-next-layout-")));
     touch(d, ["app/layout.tsx", "app/settings/layout.tsx", "app/settings/team/page.tsx"]);
     writeFileSync(join(d, "c.ts"), `export default { routes: { kind: "next-app", dir: "app" } };\n`);
     const [r] = discoverRoutes(await loadConfig(join(d, "c.ts")));
@@ -57,6 +57,30 @@ describe("route discovery", () => {
       "app/note/[id].tsx", "app/api/hello+api.ts", "app/+html.tsx"]);
     const routes = await routesFor("expo-router", d);
     expect(routes.sort()).toEqual(["/", "/journal", "/note/[id]"]);
+  });
+
+  test("next-pages leaves out 404 and 500 pages", async () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-next-errors-"));
+    touch(d, ["pages/index.tsx", "pages/404.tsx", "pages/500.tsx"]);
+    expect(await routesFor("next-pages", d)).toEqual(["/"]);
+  });
+
+  test("expo-router keeps only the platform's own route files", async () => {
+    const d = realpathSync(mkdtempSync(join(tmpdir(), "atlas-expo-platform-")));
+    touch(d, ["app/_layout.tsx", "app/_layout.web.tsx", "app/journal.tsx", "app/journal.web.tsx", "app/web-only.web.tsx", "app/ios-only.ios.tsx"]);
+    const files = async (platform: string) => {
+      // One file per platform: a module imports once per path.
+      writeFileSync(join(d, `c-${platform}.ts`), `export default { platform: "${platform}", routes: { kind: "expo-router", dir: "app" } };\n`);
+      return discoverRoutes(await loadConfig(join(d, `c-${platform}.ts`))).map((r) => `${r.template}: ${r.files.map((f) => f.slice(d.length + 5)).sort().join(" ")}`);
+    };
+    expect(await files("web")).toEqual(["/journal: _layout.tsx _layout.web.tsx journal.tsx journal.web.tsx", "/web-only: _layout.tsx _layout.web.tsx web-only.web.tsx"]);
+    expect(await files("ios")).toEqual(["/ios-only: _layout.tsx ios-only.ios.tsx", "/journal: _layout.tsx journal.tsx"]);
+  });
+
+  test("paths are read relative to a base path in baseUrl", () => {
+    expect(normalizePath("http://h/app/projects/1", "http://h/app")).toBe("/projects/1");
+    expect(normalizePath("http://h/app", "http://h/app")).toBe("/");
+    expect(normalizePath("http://h/other", "http://h/app")).toBeUndefined();
   });
 
   test("the matcher prefers static segments over dynamic ones", () => {
@@ -88,6 +112,29 @@ describe("import graph", () => {
     const g = new ImportGraph(join(d, "app"), d);
     const files = [...g.closure([join(d, "app/src/page.tsx")])].map((f) => f.slice(d.length + 1)).sort();
     expect(files).toEqual(["app/src/lib/a.ts", "app/src/lib/b.tsx", "app/src/lib/c.ts", "app/src/page.tsx", "packages/ui/src/index.ts"]);
+  });
+});
+
+describe("import parsing", () => {
+  test("reads imports around comments, baseUrl imports, Sass partials, bare CSS imports, and package source over build output", () => {
+    const d = mkdtempSync(join(tmpdir(), "atlas-parse-"));
+    mkdirSync(join(d, "app/src/styles"), { recursive: true });
+    mkdirSync(join(d, "packages/ui/src"), { recursive: true });
+    mkdirSync(join(d, "packages/ui/dist"), { recursive: true });
+    writeFileSync(join(d, "app/tsconfig.json"), `{ "compilerOptions": { "baseUrl": "src" } }`);
+    writeFileSync(join(d, "app/src/page.tsx"), [
+      `import {`, `  A, // the first one`, `  B,`, `} from "./a";`,
+      `const L = import(/* webpackChunkName: "lazy" */ "./lazy");`,
+      `import { u } from "utils/format";`, `import "./styles/main.scss";`, `import { Button } from "@acme/ui";`, `const url = "http://example.com"; import "./after-url";`,
+    ].join("\n"));
+    for (const f of ["a.ts", "lazy.ts", "utils/format.ts", "after-url.ts", "styles/_tokens.scss", "styles/plain.css"]) { mkdirSync(join(d, "app/src", f, ".."), { recursive: true }); writeFileSync(join(d, "app/src", f), ""); }
+    writeFileSync(join(d, "app/src/styles/main.scss"), `@use "tokens";\n@import "plain.css";\n`);
+    writeFileSync(join(d, "packages/ui/package.json"), JSON.stringify({ name: "@acme/ui", exports: { ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } } }));
+    writeFileSync(join(d, "packages/ui/src/index.ts"), "");
+    writeFileSync(join(d, "packages/ui/dist/index.js"), "");
+    symlinkSync("/nonexistent-atlas-target", join(d, "dangling"));
+    const files = [...new ImportGraph(join(d, "app"), d).closure([join(d, "app/src/page.tsx")])].map((f) => f.slice(d.length + 1)).sort();
+    expect(files).toEqual(["app/src/a.ts", "app/src/after-url.ts", "app/src/lazy.ts", "app/src/page.tsx", "app/src/styles/_tokens.scss", "app/src/styles/main.scss", "app/src/styles/plain.css", "app/src/utils/format.ts", "packages/ui/src/index.ts"]);
   });
 });
 
