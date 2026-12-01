@@ -53,7 +53,7 @@ export default {
   clock: "2026-01-15T10:00:00Z", // Date is pinned so "3 minutes ago" and time-of-day icons hold still
   timezone: "UTC",
 
-  // Change detection. See SKILL.md, "How it decides what to re-shoot".
+  // Change detection. See detection.md.
   diffPixels: 40, // a re-shot within this many differing pixels keeps the stored file
   sharedRatio: 0.25, // a file imported by more than this share of templates is shared code
   escalateRatio: 0.5, // re-shoot all importers when this share of a shared file's samples changed
