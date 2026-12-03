@@ -408,6 +408,26 @@ def screen_atlas():
     icon("screen-atlas", fr, step, poster=-2)
 
 
+def compound_components():
+    """One solid block splits into a Trigger and a Content, a Root frames them, and its state reaches each part."""
+    step = 0.05
+    block = fill(8, 8, 16, 16)
+    trigger = rect(4, 4, 20, 8) + hl(6, 6, 12) + [(16, 5), (17, 6), (18, 5)]
+    content = rect(4, 11, 20, 20) + hl(13, 6, 17) + hl(15, 6, 15) + hl(17, 6, 13)
+    root = hl(1, 1, 23) + vl(23, 2, 23) + hl(23, 1, 22)[::-1] + vl(1, 2, 22)[::-1]
+    fr = [(F().add(block, "on"), ticks(0.5, step))] + pulse(F().add(block, "on"), block, step)
+    fr += sweep(6, 0.5, step, EASE_OUT,  # both parts start stacked on the block and slide apart
+                lambda a, b: F().add(shift(trigger, 0, 6 - b) + shift(content, 0, round((b - 6) / 2)), "on"))
+    parts = F().add(trigger + content, "on")
+    fr += sweep(len(root), 0.6, step, EASE_OUT, lambda a, b: F(parts).add(root[:b], "dim").add(root[a:b], "hot"))
+    full = F(parts).add(root, "dim")
+    fr += [(full, ticks(0.2, step))] + pulse(full, root, step)
+    fr += pulse(full, trigger, step) + pulse(full, content, step)
+    fr += glint(full, trigger + content, step)
+    fr += [(full, ticks(HOLD, step)), (F(), ticks(REST, step))]
+    icon("compound-components", fr, step, poster=-2)
+
+
 def diagram_rebuild():
     def graph(A, B, C):
         nodes = [A, B, C]
@@ -1045,6 +1065,7 @@ if __name__ == "__main__":
     ui_climb()
     ui_judge()
     screen_atlas()
+    compound_components()
     diagram_rebuild()
     health_records()
     health_differential()

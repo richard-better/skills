@@ -11,10 +11,10 @@ best in T3 Code.
 
 <table>
 <tr>
-<td width="34%" valign="top" rowspan="7">
+<td width="34%" valign="top" rowspan="9">
 <code>01</code>
 <h3>For work</h3>
-Ask several models at once, and let agents grind toward a goal you can measure.
+Ask several models at once, let agents grind toward a goal you can measure, and shape the code they write.
 </td>
 <td width="33%" valign="top">
 <a href="./skills/council/"><img src="./.assets/council/icon.svg" alt="council icon"></a>
@@ -66,6 +66,15 @@ Turn a diagram that exists only as an image into editable Excalidraw or <a href=
 Photograph every screen of your app, map how they link, and re-shoot only what merged PRs changed<br>Say <em>"build a screen atlas"</em>
 </td>
 </tr>
+<tr></tr>
+<tr>
+<td width="33%" valign="top">
+<a href="./skills/compound-components/"><img src="./.assets/compound-components/icon.svg" alt="compound-components icon"></a>
+<br><a href="./skills/compound-components/"><strong><code>compound-components</code></strong></a><br>
+Design a React component's API as props, slots or compound parts, and build compound parts that share state and stay type-safe<br>Say <em>"make this a compound component"</em>
+</td>
+<td width="33%"></td>
+</tr>
 </table>
 
 <table>
@@ -116,6 +125,7 @@ Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App 
 | ui-climb | ⭐ Recommended | 🌐 Two or more | `hill-climb`, `ui-judge` | Playwright for web, simulator tooling for native |
 | ui-judge | ⭐ Recommended | 🌐 Two or more | - | `python3` |
 | screen-atlas | Not used | One | - | Bun, or Node 22.18 or later; `git`, ImageMagick, and Playwright in the app's repository; for native apps, simulator tooling |
+| compound-components | Not used | One | - | Any |
 | diagram-rebuild | ⭐ Recommended | One | [`diagram-design`](https://github.com/cathrynlavery/diagram-design) from cathrynlavery/diagram-design, for its `dd` track | `node`, `npm` and `python3`; its setup installs Playwright with Chromium, Excalidraw, React and esbuild into `~/.cache/diagram-rebuild` |
 | health-records | Not used | One that reads PDFs, or at least images | - | [`uv`](https://docs.astral.sh/uv/) |
 | health-differential | ⭐ Recommended | 🌐 Three | `health-records`, `council` | [`uv`](https://docs.astral.sh/uv/) |
@@ -148,6 +158,7 @@ skills:
   ui-climb: richard-better/agent-skills
   ui-judge: richard-better/agent-skills
   screen-atlas: richard-better/agent-skills
+  compound-components: richard-better/agent-skills
   health-records: richard-better/agent-skills
   health-differential: richard-better/agent-skills
   diagram-design: cathrynlavery/diagram-design
@@ -178,6 +189,7 @@ npx skills add richard-better/agent-skills --skill hill-climb
 npx skills add richard-better/agent-skills --skill ui-climb
 npx skills add richard-better/agent-skills --skill ui-judge
 npx skills add richard-better/agent-skills --skill screen-atlas
+npx skills add richard-better/agent-skills --skill compound-components
 npx skills add richard-better/agent-skills --skill council
 npx skills add richard-better/agent-skills --skill council-debate
 npx skills add richard-better/agent-skills --skill health-records
