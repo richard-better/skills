@@ -11,10 +11,10 @@ best in T3 Code.
 
 <table>
 <tr>
-<td width="34%" valign="top" rowspan="9">
+<td width="34%" valign="top" rowspan="1">
 <code>01</code>
-<h3>For work</h3>
-Ask several models at once, let agents grind toward a goal you can measure, and shape the code they write.
+<h3>Ask many models</h3>
+Put one question to models from different labs and see where they agree.
 </td>
 <td width="33%" valign="top">
 <a href="./skills/council/"><img src="./.assets/council/icon.svg" alt="council icon"></a>
@@ -27,8 +27,15 @@ Ask models from three labs the same question and see where they agree, adapted f
 Debate rounds for <code>council</code>: each member rebuts the others<br>Say <em>"council, debate this"</em>
 </td>
 </tr>
-<tr></tr>
+</table>
+
+<table>
 <tr>
+<td width="34%" valign="top" rowspan="1">
+<code>02</code>
+<h3>Let agents grind</h3>
+Hand agents long work and a goal they can measure, and let them keep going.
+</td>
 <td width="33%" valign="top">
 <a href="./skills/outer-loop-t3/"><img src="./.assets/outer-loop-t3/icon.svg" alt="outer-loop-t3 icon"></a>
 <br><a href="./skills/outer-loop-t3/"><strong><code>outer-loop-t3</code></strong></a><br>
@@ -40,38 +47,52 @@ One thread that launches, unblocks and supervises your other threads<br>Say <em>
 Push a measured number toward a target, keeping only real wins<br>Say <em>"hill climb this to X"</em>
 </td>
 </tr>
-<tr></tr>
+</table>
+
+<table>
 <tr>
-<td width="33%" valign="top">
-<a href="./skills/ui-climb/"><img src="./.assets/ui-climb/icon.svg" alt="ui-climb icon"></a>
-<br><a href="./skills/ui-climb/"><strong><code>ui-climb</code></strong></a><br>
-Climb a screen's design, scored by <code>ui-judge</code><br>Say <em>"UI climb"</em>
+<td width="34%" valign="top" rowspan="3">
+<code>03</code>
+<h3>Build front ends</h3>
+Design, score and catalog your app's components and screens.
 </td>
 <td width="33%" valign="top">
 <a href="./skills/ui-judge/"><img src="./.assets/ui-judge/icon.svg" alt="ui-judge icon"></a>
 <br><a href="./skills/ui-judge/"><strong><code>ui-judge</code></strong></a><br>
 Score screenshots with a blind panel of models from different labs, against a default taste or your own<br>Say <em>"judge this UI"</em>
 </td>
+<td width="33%" valign="top">
+<a href="./skills/ui-climb/"><img src="./.assets/ui-climb/icon.svg" alt="ui-climb icon"></a>
+<br><a href="./skills/ui-climb/"><strong><code>ui-climb</code></strong></a><br>
+Climb a screen's design, scored by <code>ui-judge</code><br>Say <em>"UI climb"</em>
+</td>
 </tr>
 <tr></tr>
 <tr>
-<td width="33%" valign="top">
-<a href="./skills/diagram-rebuild/"><img src="./.assets/diagram-rebuild/icon.svg" alt="diagram-rebuild icon"></a>
-<br><a href="./skills/diagram-rebuild/"><strong><code>diagram-rebuild</code></strong></a><br>
-Turn a diagram that exists only as an image into editable Excalidraw or <a href="https://github.com/cathrynlavery/diagram-design"><code>diagram-design</code></a> source, checked by a fresh reviewer each round<br>Say <em>"rebuild this diagram"</em>
-</td>
 <td width="33%" valign="top">
 <a href="./skills/screen-atlas/"><img src="./.assets/screen-atlas/icon.svg" alt="screen-atlas icon"></a>
 <br><a href="./skills/screen-atlas/"><strong><code>screen-atlas</code></strong></a><br>
 Photograph every screen of your app, map how they link, and re-shoot only what merged PRs changed<br>Say <em>"build a screen atlas"</em>
 </td>
-</tr>
-<tr></tr>
-<tr>
 <td width="33%" valign="top">
 <a href="./skills/compound-components/"><img src="./.assets/compound-components/icon.svg" alt="compound-components icon"></a>
 <br><a href="./skills/compound-components/"><strong><code>compound-components</code></strong></a><br>
 Design a React component's API as props, slots or compound parts, and build compound parts that share state and stay type-safe<br>Say <em>"make this a compound component"</em>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="34%" valign="top" rowspan="1">
+<code>04</code>
+<h3>For documents</h3>
+Turn documents stuck as images back into source you can edit.
+</td>
+<td width="33%" valign="top">
+<a href="./skills/diagram-rebuild/"><img src="./.assets/diagram-rebuild/icon.svg" alt="diagram-rebuild icon"></a>
+<br><a href="./skills/diagram-rebuild/"><strong><code>diagram-rebuild</code></strong></a><br>
+Turn a diagram that exists only as an image into editable Excalidraw or <a href="https://github.com/cathrynlavery/diagram-design"><code>diagram-design</code></a> source, checked by a fresh reviewer each round<br>Say <em>"rebuild this diagram"</em>
 </td>
 <td width="33%"></td>
 </tr>
@@ -80,7 +101,7 @@ Design a React component's API as props, slots or compound parts, and build comp
 <table>
 <tr>
 <td width="34%" valign="top" rowspan="1">
-<code>02</code>
+<code>05</code>
 <h3>For health</h3>
 Turn medical records into data you can track, then have panels of models review them.
 </td>
@@ -100,7 +121,7 @@ One <code>council</code> per diagnostic role looks for what your records have no
 <table>
 <tr>
 <td width="34%" valign="top" rowspan="1">
-<code>03</code>
+<code>06</code>
 <h3>Utilities</h3>
 Chores for your own devices.
 </td>
@@ -118,12 +139,12 @@ Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App 
 
 | Skill | T3 Code | Model providers | Other skills | System |
 |-------|---------|-----------------|--------------|--------|
-| outer-loop-t3 | 🔒 Required | One | - | Any |
 | council | ⭐ Recommended | 🌐 Three | - | Any |
 | council-debate | 🔒 Required | 🌐 Three | `council` | Any |
+| outer-loop-t3 | 🔒 Required | One | - | Any |
 | hill-climb | ⭐ Recommended | One | - | Any |
-| ui-climb | ⭐ Recommended | 🌐 Two or more | `hill-climb`, `ui-judge` | Playwright for web, simulator tooling for native |
 | ui-judge | ⭐ Recommended | 🌐 Two or more | - | `python3` |
+| ui-climb | ⭐ Recommended | 🌐 Two or more | `hill-climb`, `ui-judge` | Playwright for web, simulator tooling for native |
 | screen-atlas | Not used | One | - | Bun, or Node 22.18 or later; `git`, ImageMagick, and Playwright in the app's repository; for native apps, simulator tooling |
 | compound-components | Not used | One | - | Any |
 | diagram-rebuild | ⭐ Recommended | One | [`diagram-design`](https://github.com/cathrynlavery/diagram-design) from cathrynlavery/diagram-design, for its `dd` track | `node`, `npm` and `python3`; its setup installs Playwright with Chromium, Excalidraw, React and esbuild into `~/.cache/diagram-rebuild` |
