@@ -173,17 +173,17 @@ and still update it effortlessly when upstream changes. This whole set, dependen
 
 ```yaml
 skills:
-  council: richard-better/agent-skills
-  council-debate: richard-better/agent-skills
-  outer-loop-t3: richard-better/agent-skills
-  hill-climb: richard-better/agent-skills
-  ui-judge: richard-better/agent-skills
-  ui-climb: richard-better/agent-skills
-  screen-atlas: richard-better/agent-skills
-  compound-components: richard-better/agent-skills
-  diagram-rebuild: richard-better/agent-skills
-  health-records: richard-better/agent-skills
-  health-differential: richard-better/agent-skills
+  council: richard-better/skills
+  council-debate: richard-better/skills
+  outer-loop-t3: richard-better/skills
+  hill-climb: richard-better/skills
+  ui-judge: richard-better/skills
+  ui-climb: richard-better/skills
+  screen-atlas: richard-better/skills
+  compound-components: richard-better/skills
+  diagram-rebuild: richard-better/skills
+  health-records: richard-better/skills
+  health-differential: richard-better/skills
   diagram-design: cathrynlavery/diagram-design
 ```
 
@@ -196,10 +196,10 @@ Then run <code>npx skillsfile</code>.
 
 ```bash
 # Pick skills interactively
-npx skills add richard-better/agent-skills
+npx skills add richard-better/skills
 
 # Or install one directly
-npx skills add richard-better/agent-skills --skill council
+npx skills add richard-better/skills --skill council
 ```
 
 Add `-g` to install globally instead of into the current project, and `-a <agent>` to target a specific agent (e.g. `claude-code`, `codex`).
@@ -209,17 +209,17 @@ Some skills need others: `ui-climb` needs `hill-climb` and `ui-judge`, `health-d
 `diagram-design`. To install the whole set, dependencies included:
 
 ```bash
-npx skills add richard-better/agent-skills --skill council
-npx skills add richard-better/agent-skills --skill council-debate
-npx skills add richard-better/agent-skills --skill outer-loop-t3
-npx skills add richard-better/agent-skills --skill hill-climb
-npx skills add richard-better/agent-skills --skill ui-judge
-npx skills add richard-better/agent-skills --skill ui-climb
-npx skills add richard-better/agent-skills --skill screen-atlas
-npx skills add richard-better/agent-skills --skill compound-components
-npx skills add richard-better/agent-skills --skill diagram-rebuild
-npx skills add richard-better/agent-skills --skill health-records
-npx skills add richard-better/agent-skills --skill health-differential
+npx skills add richard-better/skills --skill council
+npx skills add richard-better/skills --skill council-debate
+npx skills add richard-better/skills --skill outer-loop-t3
+npx skills add richard-better/skills --skill hill-climb
+npx skills add richard-better/skills --skill ui-judge
+npx skills add richard-better/skills --skill ui-climb
+npx skills add richard-better/skills --skill screen-atlas
+npx skills add richard-better/skills --skill compound-components
+npx skills add richard-better/skills --skill diagram-rebuild
+npx skills add richard-better/skills --skill health-records
+npx skills add richard-better/skills --skill health-differential
 npx skills add cathrynlavery/diagram-design
 ```
 

@@ -21,7 +21,7 @@ app's data on the phone.
 ## Install
 
 ```bash
-npx skills add richard-better/agent-skills --skill ios-app-cleanup
+npx skills add richard-better/skills --skill ios-app-cleanup
 ```
 
 Manual invoke only: the agent will not start it on its own.

@@ -28,9 +28,9 @@ content goes to all three model providers.
 ## Install
 
 ```bash
-npx skills add richard-better/agent-skills --skill health-records
-npx skills add richard-better/agent-skills --skill council
-npx skills add richard-better/agent-skills --skill health-differential
+npx skills add richard-better/skills --skill health-records
+npx skills add richard-better/skills --skill council
+npx skills add richard-better/skills --skill health-differential
 ```
 
 Needs models from three providers. Runs best in T3 Code, whose `delegate_task` puts each member

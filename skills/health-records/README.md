@@ -29,7 +29,7 @@ cleanly, `grep '^Ferritin,'` prints a trend, and pandas, DuckDB and spreadsheets
 ## Install
 
 ```bash
-npx skills add richard-better/agent-skills --skill health-records
+npx skills add richard-better/skills --skill health-records
 ```
 
 Needs [`uv`](https://docs.astral.sh/uv/), which installs PyMuPDF and PyYAML for the scripts,
