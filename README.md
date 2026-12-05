@@ -175,11 +175,13 @@ and still update it effortlessly when upstream changes. This whole set, dependen
 skills:
   council: richard-better/agent-skills
   council-debate: richard-better/agent-skills
+  outer-loop-t3: richard-better/agent-skills
   hill-climb: richard-better/agent-skills
-  ui-climb: richard-better/agent-skills
   ui-judge: richard-better/agent-skills
+  ui-climb: richard-better/agent-skills
   screen-atlas: richard-better/agent-skills
   compound-components: richard-better/agent-skills
+  diagram-rebuild: richard-better/agent-skills
   health-records: richard-better/agent-skills
   health-differential: richard-better/agent-skills
   diagram-design: cathrynlavery/diagram-design
@@ -202,17 +204,20 @@ npx skills add richard-better/agent-skills --skill council
 
 Add `-g` to install globally instead of into the current project, and `-a <agent>` to target a specific agent (e.g. `claude-code`, `codex`).
 
-Install a skill's dependencies too: `ui-climb` with `hill-climb` and `ui-judge`, `health-differential` with
-`health-records` and `council`, `council-debate` with `council`, and `diagram-rebuild` with `diagram-design`:
+Some skills need others: `ui-climb` needs `hill-climb` and `ui-judge`, `health-differential` needs
+`health-records` and `council`, `council-debate` needs `council`, and `diagram-rebuild` needs
+`diagram-design`. To install the whole set, dependencies included:
 
 ```bash
-npx skills add richard-better/agent-skills --skill hill-climb
-npx skills add richard-better/agent-skills --skill ui-climb
-npx skills add richard-better/agent-skills --skill ui-judge
-npx skills add richard-better/agent-skills --skill screen-atlas
-npx skills add richard-better/agent-skills --skill compound-components
 npx skills add richard-better/agent-skills --skill council
 npx skills add richard-better/agent-skills --skill council-debate
+npx skills add richard-better/agent-skills --skill outer-loop-t3
+npx skills add richard-better/agent-skills --skill hill-climb
+npx skills add richard-better/agent-skills --skill ui-judge
+npx skills add richard-better/agent-skills --skill ui-climb
+npx skills add richard-better/agent-skills --skill screen-atlas
+npx skills add richard-better/agent-skills --skill compound-components
+npx skills add richard-better/agent-skills --skill diagram-rebuild
 npx skills add richard-better/agent-skills --skill health-records
 npx skills add richard-better/agent-skills --skill health-differential
 npx skills add cathrynlavery/diagram-design
