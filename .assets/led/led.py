@@ -1,5 +1,5 @@
-"""Draw the README's LED dot-matrix art: one animated icon per skill, the banner, and the
-social preview.
+"""Draw the README's LED dot-matrix art: one still icon per skill, the animated banners and
+skillsfile card, and the social preview.
 
 Usage: python3 .assets/led/led.py [--png]
 Writes .assets/<skill>/icon.svg and .assets/banner.svg. With --png it also draws the social preview
@@ -9,7 +9,7 @@ it is not found).
 Every image is a board of dots. An animation is a list of (frame, ticks) pairs; a frame maps
 cells to a brightness (dim, on, hot). Frames switch on instantly and fade out over DECAY seconds,
 like phosphor, so moving dots leave a short trail. Under prefers-reduced-motion each animation
-shows one finished "poster" frame and stays still.
+shows one finished "poster" frame and stays still. Skill icons always show only their poster frame.
 """
 
 import math
@@ -103,9 +103,10 @@ def board(cols, rows, layers=(), static=None, S=ICON_S, rad=ICON_R, rx=30, scale
 
 
 def icon(skill, frames, step, poster=-1, palette="amber", folder=""):
+    """A skill card's icon: a still of the animation's poster frame."""
     path = ROOT / folder / skill / "icon.svg"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(board(ICON, ICON, [("f", frames, step, poster)], label=skill, palette=palette))
+    path.write_text(board(ICON, ICON, static=frames[poster][0], label=skill, palette=palette))
     print(f"wrote {path.relative_to(ROOT.parent)}")
 
 
