@@ -7,6 +7,7 @@ Urea,22664-7,mmol/L,urea|karbamid|harnstoff|carbamide|urea nitrogen (molar)
 Urea nitrogen,3094-0,mg/dL,bun|blood urea nitrogen|urea nitrogen
 Creatinine,14682-9,µmol/L,creatinine|kreatinin|kreatinin (enzimatikus)|crea
 Creatinine,2160-0,mg/dL,
+Cystatin C,33863-2,mg/L,cystatin c|cisztatin c
 eGFR,,mL/min/1.73m2,egfr|egfr-epi|egfr (ckd-epi)|egfr ckd-epi|gfr|becsült gfr|egfr ckd-epi 2021|egfr (mdrd)
 Uric acid,14933-6,µmol/L,uric acid|urate|húgysav|harnsäure
 Uric acid,3084-1,mg/dL,
@@ -28,10 +29,15 @@ AST,1920-8,U/L|IU/L,ast|asat|got|ast (got)|aspartate aminotransferase|sgot|asat 
 GGT,2324-2,U/L|IU/L,ggt|gamma-gt|gamma gt|gamma-glutamyl transferase|γ-gt|gamma-glutamiltranszferáz
 ALP,6768-6,U/L|IU/L,alp|alkaline phosphatase|alkalikus foszfatáz|alkalische phosphatase|ap
 LDH,2532-0,U/L|IU/L,ldh|laktát dehidrogenáz|lactate dehydrogenase|laktát-dehidrogenáz|laktatdehydrogenase
+hs-Troponin T,67151-1,ng/L|pg/mL,hs-troponin t|hs-tnt|hstnt|high-sensitivity troponin t|magas érzékenységű troponin t
 Creatine kinase,2157-6,U/L|IU/L,creatine kinase|ck|cpk|kreatinkináz|kreatin kináz|kreatinkinase
 Amylase,1798-8,U/L|IU/L,amylase|amiláz|alfa-amiláz|alpha-amylase
 Lipase,3040-3,U/L|IU/L,lipase|lipáz
 Cholinesterase,2098-2,kU/L|U/L,cholinesterase|kolineszteráz|cholinesterase (che)|che|pseudocholinesterase
+Copper,14665-4,µmol/L,copper|cu|réz|kupfer
+Zinc,14955-9,µmol/L,zinc|zn|cink|zink
+Selenium,25521-6,µmol/L,selenium|se|szelén|selen
+Iodine,2494-3,µg/L,iodine|jód|jod
 Iron,14798-3,µmol/L,iron|serum iron|vas|fe|szérum vas|eisen
 Iron,2498-4,µg/dL,
 Transferrin,3034-6,g/L|mg/dL,transferrin|transzferrin
@@ -41,7 +47,7 @@ Folate,2284-8,ng/mL|µg/L,folate|folic acid|folsav|folsäure|serum folate
 Folate,14732-2,nmol/L,
 Vitamin B12,2132-9,pg/mL|ng/L,vitamin b12|b12 vitamin|b12|cobalamin|cyanocobalamin|b12-vitamin
 Vitamin B12,14685-2,pmol/L,
-CRP,1988-5,mg/L,crp|c-reactive protein|c reactive protein|c-reaktív protein|c reaktív protein
+CRP,1988-5,mg/L,crp|c-reactive protein|c reactive protein|c-reaktív protein|c reaktív protein|c reaktív fehérje
 hs-CRP,30522-7,mg/L,hs-crp|hscrp|high-sensitivity crp|crp (high sensitivity)|ultraszenzitív crp|c reaktív protein ultraszenzitív
 Total protein,2885-2,g/L|g/dL,total protein|protein total|összfehérje|gesamteiweiß|gesamtprotein
 Albumin,1751-7,g/L|g/dL,albumin
@@ -58,7 +64,7 @@ Lipoprotein(a),10835-7,mg/dL|mg/L,lipoprotein(a)|lp(a)|lipoprotein a
 Lipoprotein(a),43583-4,nmol/L,
 Apolipoprotein A1,1869-7,g/L|mg/dL,apolipoprotein a1|apolipoprotein a-i|apo a1|apo a-i|apoa1
 Apolipoprotein B,1884-6,g/L|mg/dL,apolipoprotein b|apo b|apob|apolipoprotein b-100
-WBC,6690-2,10^9/L|G/L|10^3/µL,wbc|white blood cells|leukocytes|white cell count|fehérvérsejt|fehérvérsejtszám|leukocyta|leukozyten
+WBC,6690-2,10^9/L|G/L|10^3/µL,wbc|white blood cells|leukocytes|white cell count|fehérvérsejt|fehérvérsejtszám|fvs|leukocyta|leukozyten
 RBC,789-8,10^12/L|T/L|10^6/µL,rbc|red blood cells|erythrocytes|vörösvérsejt|vörösvérsejtszám|erythrocyta|vörösvértest|erythrozyten
 Hemoglobin,718-7,g/L|g/dL,hemoglobin|haemoglobin|hgb|hb|hämoglobin
 Hematocrit,4544-3,%|L/L,hematocrit|haematocrit|hct|hematokrit|hämatokrit
@@ -67,18 +73,21 @@ MCH,785-6,pg,mch|mean corpuscular hemoglobin
 MCHC,786-4,g/L|g/dL,mchc|mean corpuscular hemoglobin concentration
 RDW,788-0,%,rdw|rdw-cv|red cell distribution width
 Platelets,777-3,10^9/L|G/L|10^3/µL,platelets|plt|platelet count|thrombocytes|thrombocyta|trombocita|trombocitaszám|vérlemezke|thrombozyten
+Mentzer index,,,mentzer index|mentzer
 MPV,32623-1,fL,mpv|mean platelet volume
-Neutrophils %,770-8,%,neutrophils %|neutrophil %|neutrophyl %|neutrofil %|neutrofil granulocita %|neutrophile %|neutrophils percent
-Neutrophils,751-8,10^9/L|G/L|10^3/µL,neutrophils|neutrophils absolute|neutrophil count|neutrophyl absz. szám|neutrofil abszolút|neutrofil granulocita|neutrophile absolut
-Lymphocytes %,736-9,%,lymphocytes %|lymphocyte %|lymphocyta %|limfocita %|lymphozyten %
-Lymphocytes,731-0,10^9/L|G/L|10^3/µL,lymphocytes|lymphocytes absolute|lymphocyte count|lymphocyta absz. szám|limfocita abszolút|limfocita|lymphozyten absolut
-Monocytes %,5905-5,%,monocytes %|monocyte %|monocyta %|monocita %|monozyten %
-Monocytes,742-7,10^9/L|G/L|10^3/µL,monocytes|monocytes absolute|monocyte count|monocyta absz. szám|monocita|monozyten absolut
-Eosinophils %,713-8,%,eosinophils %|eosinophil %|eosinophyl %|eozinofil %|eozinofil granulocita %|eosinophile %
-Eosinophils,711-2,10^9/L|G/L|10^3/µL,eosinophils|eosinophils absolute|eosinophil count|eosinophyl absz. szám|eozinofil abszolút|eozinofil granulocita|eosinophile absolut
-Basophils %,706-2,%,basophils %|basophil %|basophyl %|bazofil %|bazofil granulocita %|basophile %
-Basophils,704-7,10^9/L|G/L|10^3/µL,basophils|basophils absolute|basophil count|basophyl absz. szám|bazofil abszolút|bazofil granulocita|basophile absolut
-ESR,4537-7,mm/h,esr|sed rate|erythrocyte sedimentation rate|we|süllyedés|vvs|bsg|blutsenkung
+Neutrophils %,770-8,%|1,neutrophils %|neutrophil %|neutrophyl %|neutrofil %|neutrofil granulocita %|neutrophile %|neutrophils percent
+Neutrophils,751-8,10^9/L|G/L|10^3/µL,neutrophils|neutrophils absolute|neutrophil count|neutrophyl absz. szám|neutrofil abszolút|neutrofil|neutrofil abszolút értéke|neut|neutrofil granulocita|neutrophile absolut
+Lymphocytes %,736-9,%|1,lymphocytes %|lymphocyte %|lymphocyta %|limfocita %|lymphozyten %
+Lymphocytes,731-0,10^9/L|G/L|10^3/µL,lymphocytes|lymphocytes absolute|lymphocyte count|lymphocyta absz. szám|limfocita abszolút|limfocita|lymfocita|lymfocita abszolút értéke|ly|lym|lymph|lymphozyten absolut
+Monocytes %,5905-5,%|1,monocytes %|monocyte %|monocyta %|monocita %|monozyten %
+Monocytes,742-7,10^9/L|G/L|10^3/µL,monocytes|monocytes absolute|monocyte count|monocyta absz. szám|monocita|monocyta|monocyta abszolút értéke|mono|monozyten absolut
+Eosinophils %,713-8,%|1,eosinophils %|eosinophil %|eosinophyl %|eozinofil %|eozinofil granulocita %|eosinophile %
+Eosinophils,711-2,10^9/L|G/L|10^3/µL,eosinophils|eosinophils absolute|eosinophil count|eosinophyl absz. szám|eozinofil abszolút|eozinofil|eosinofil|eosinofil abszolút értéke|eo|eos|eozinofil granulocita|eosinophile absolut
+Basophils %,706-2,%|1,basophils %|basophil %|basophyl %|bazofil %|bazofil granulocita %|basophile %
+Basophils,704-7,10^9/L|G/L|10^3/µL,basophils|basophils absolute|basophil count|basophyl absz. szám|bazofil abszolút|bazofil|basofil|basofil abszolút értéke|baso|bazofil granulocita|basophile absolut
+ESR,4537-7,mm/h,esr|sed rate|erythrocyte sedimentation rate|we|süllyedés|vvs|vörösvérsejt süllyedés|bsg|blutsenkung
+Prothrombin time,5902-2,s|sec,prothrombin time|pt|prothrombin idő|protrombin idő|protrombin idő (pi)
+D-dimer,,µg/mL|mg/L|ng/mL|µg/L,d-dimer|d dimer|ddimer
 INR,6301-6,,inr|pt-inr|protrombin inr
 Fibrinogen,3255-7,g/L|mg/dL,fibrinogen|fibrinogén
 TSH,3016-3,mIU/L|µIU/mL,tsh|tireoidea stimuláló hormon|thyrotropin|thyroid stimulating hormone|s-tsh|tsh (3. generáció)
@@ -96,6 +105,7 @@ Bioavailable testosterone,2990-0,ng/dL,
 Bioavailable testosterone %,6891-6,%,bioavailable testosterone %|bioaktív tesztoszteron %
 SHBG,13967-5,nmol/L,shbg|sex hormone binding globulin|szexhormon-kötő globulin|szexhormon kötő fehérje
 Estradiol,2243-4,pg/mL|ng/L,estradiol|oestradiol|e2|ösztradiol|östradiol
+Estradiol,14715-7,pmol/L,
 Vitamin D 25-OH,68438-1,nmol/L,vitamin d|25-oh vitamin d|25-oh-d|25-hydroxyvitamin d|25(oh)d|25oh|d-vitamin|25-oh-d-vitamin|total 25-oh vitamin d
 Vitamin D 25-OH,62292-8,ng/mL|µg/L,
 Vitamin D3 25-OH,14635-7,nmol/L,vitamin d3 (25-oh)|25-oh vitamin d3|25-hydroxyvitamin d3|d3-vitamin|vitamin d3
@@ -106,11 +116,20 @@ HOMA-IR,,,homa-ir|homa ir|homa index|homa|inzulin rezisztencia|insulin resistanc
 C-peptide,1986-9,ng/mL|µg/L,c-peptide|c-peptid
 Cortisol,14675-3,nmol/L,cortisol|kortizol|kortizol szérum|kortisol
 Cortisol,2143-6,µg/dL,
-PSA,2857-1,ng/mL|µg/L,psa|prostate specific antigen|total psa|össz-psa
+Free PSA,10886-0,ng/mL|µg/L,free psa|fpsa|szabad psa|szabad prosztata specifikus antigén|freies psa
+PSA,2857-1,ng/mL|µg/L,psa|prostate specific antigen|total psa|össz-psa|prosztata specifikus antigén
+FSH,15067-2,IU/L|mIU/mL,fsh|follicle stimulating hormone|follikulus stimuláló hormon|follitropin
+LH,10501-5,IU/L|mIU/mL,lh|luteinizing hormone|luteinizáló hormon|lutropin
+Progesterone,14890-8,nmol/L,progesterone|progeszteron|progesteron
+Growth hormone,2963-7,ng/mL|µg/L,growth hormone|gh|hgh|somatotropin|növekedési hormon|wachstumshormon
+Reverse T3,3052-8,ng/mL,reverse t3|rt3|reverz t3
+Anti-TPO,8099-4,IU/mL|kIU/L|U/mL,anti-tpo|atpo|tpo antibody|thyroid peroxidase antibody|tireoidea peroxidáz elleni antitest
+Adiponectin,47828-9,µg/mL|mg/L,adiponectin|adiponektin
+Leptin,21365-2,ng/mL|µg/L,leptin
 Homocysteine,13965-9,µmol/L,homocysteine|homocisztein|homocystein
 PTH,2731-8,pg/mL|ng/L,pth|parathyroid hormone|intact pth|parathormon
 PTH,14866-8,pmol/L,
-IGF-1,2484-4,ng/mL|µg/L,igf-1|igf-i|insulin-like growth factor 1|somatomedin c
+IGF-1,2484-4,ng/mL|µg/L,igf-1|igf-i|insulin-like growth factor 1|somatomedin c|igf1|inzulin szerű növekedési faktor1
 Urine specific gravity,2965-2,|g/L,specific gravity|sg|fajsúly|spezifisches gewicht
 Urine pH,2756-5,,ph|ph érték|ph-wert
 Urine protein,2887-8,,protein|fehérje|eiweiß|eiweiss
@@ -129,3 +148,9 @@ Urine bacteria,105908-8,/HPF,bacteria|baktérium|bakterien
 Urine yeast,105098-8,/HPF,yeast|budding yeast|sarjadzó gomba|gomba|hefe
 Urine casts,,/LPF,casts|cilinder|zylinder
 Urine crystals,105893-2,/HPF,crystals|kristály|kristalle
+Body weight,29463-7,kg,body weight|weight|testsúly|súly|testtömeg|gewicht|körpergewicht
+Body height,8302-2,cm,body height|height|testmagasság|magasság|größe|körpergröße
+BMI,39156-5,kg/m2,bmi|body mass index|testtömegindex
+Systolic blood pressure,8480-6,mmHg,systolic blood pressure|systolic|szisztolés vérnyomás|szisztolés|systolischer blutdruck
+Diastolic blood pressure,8462-4,mmHg,diastolic blood pressure|diastolic|diasztolés vérnyomás|diasztolés|diastolischer blutdruck
+Heart rate,8867-4,/min|bpm,heart rate|pulse|pulzus|szívfrekvencia|puls|herzfrequenz

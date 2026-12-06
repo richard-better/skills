@@ -40,7 +40,7 @@ def doc(records: Path, rel: str, **fm) -> None:
 
 
 def stage(path: Path, rows: list[dict]) -> Path:
-    cols = ["original_name", "name", "specimen", "loinc", "value", "unit", "ref_range", "flag", "date", "source"]
+    cols = ["original_name", "name", "specimen", "loinc", "value", "unit", "ref_range", "flag", "date", "source", "note"]
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
@@ -193,7 +193,7 @@ def test_merge_learns_aliases(records, tmp_path):
     run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "Lp(a) frakció", "name": "Lipoprotein(a)", "value": "41", "unit": "mg/dl"},
     ]))
-    assert "Lp(a) frakció,Lipoprotein(a)" in (records / "aliases.csv").read_text()
+    assert "Lp(a) frakció,mg/dl,Lipoprotein(a)" in (records / "aliases.csv").read_text()
     run("records.py", "merge", records, stage(tmp_path / "b.csv", [
         {"original_name": "LP(A) FRAKCIO", "value": "38", "unit": "mg/dl", "source": LETTER, "date": "2025-05-02"},
     ]))
@@ -261,7 +261,7 @@ def test_name_override_corrects_local_alias(records, tmp_path):
     p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
         {"original_name": "Gyulladás", "name": "hs-CRP", "value": "2", "unit": "mg/L"}]))
     assert "alias changed" in p.stdout
-    assert (records / "aliases.csv").read_text().splitlines()[1:] == ["Gyulladás,hs-CRP"]
+    assert (records / "aliases.csv").read_text().splitlines()[1:] == ["Gyulladás,mg/L,hs-CRP"]
     run("records.py", "merge", records, stage(tmp_path / "c.csv", [
         {"original_name": "Gyulladás", "value": "2", "unit": "mg/L", "source": LETTER, "date": "2025-05-02"}]))
     assert {m["name"] for m in markers(records)} == {"hs-CRP"}
@@ -321,7 +321,7 @@ def test_specimen_keeps_urine_and_blood_names_apart(records, tmp_path):
     assert got == {("Bilirubin total", "14631-6", ""), ("Urine bilirubin", "1977-8", "Negatív"),
                    ("Urine WBC", "105104-4", "< 4"), ("Urine protein", "2887-8", ""), ("Urine albumin", "", "")}
     assert "unusual" not in p.stdout
-    assert (records / "aliases.csv").read_text().splitlines()[1:] == ["Vizelet albumin,Urine albumin"]
+    assert (records / "aliases.csv").read_text().splitlines()[1:] == ["Vizelet albumin,mg/L,Urine albumin"]
 
     # a urine alias never names a blood row, and a name must fit its row's specimen
     p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
@@ -342,8 +342,9 @@ def test_bracketed_abbreviation_names_a_test_only_when_both_parts_agree(records,
         {"original_name": "Laktát-dehidrogenáz (LDH)", "value": "180", "unit": "U/L"},
         {"original_name": "Monocita # (A)", "value": "0.4", "unit": "Giga/L"},
         {"original_name": "Monocita % (A)", "value": "8.9", "unit": "%"},
+        {"original_name": "Cink (Zn) - szérum", "value": "14", "unit": "umol/L"},
     ]))
-    assert {m["name"] for m in markers(records)} == {"Potassium", "LDH", "Monocytes", "Monocytes %"}
+    assert {m["name"] for m in markers(records)} == {"Potassium", "LDH", "Monocytes", "Monocytes %", "Zinc"}
     p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
         {"original_name": "Bilirubin (direct)", "value": "4", "unit": "umol/L"}]), check=False)
     assert p.returncode == 1 and "unknown blood analyte" in p.stdout
@@ -356,13 +357,59 @@ def test_a_looked_up_loinc_is_reused_for_the_same_name_and_unit(records, tmp_pat
     ]))
     run("records.py", "merge", records, stage(tmp_path / "b.csv", [
         {"original_name": "Apo A2", "value": "0.35", "unit": "g/l", "source": LETTER, "date": "2025-05-02"},
-        {"original_name": "Apo A2", "value": "35", "unit": "mg/dL", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Apo A2", "name": "Apolipoprotein A2", "value": "35", "unit": "mg/dL", "source": LETTER, "date": "2025-05-02"},
         {"original_name": "eGFR", "value": "93", "unit": "mL/min/1.73m2", "source": LETTER, "date": "2025-05-02"},
     ]))
     got = {(m["name"], m["unit"], m["source"]): m["loinc"] for m in markers(records)}
     assert got[("Apolipoprotein A2", "g/l", LETTER)] == "1874-7"
     assert got[("Apolipoprotein A2", "mg/dL", LETTER)] == ""  # another unit may be another code
     assert got[("eGFR", "mL/min/1.73m2", LETTER)] == ""  # the table leaves it empty on purpose
+
+
+def test_the_unit_picks_count_percent_or_fraction_and_scopes_learned_aliases(records, tmp_path):
+    p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "Ly", "value": "0.327", "unit": "1"},
+        {"original_name": "Ly", "value": "32.7", "unit": "%", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Lymfocita abszolút értéke", "value": "1.4", "unit": "G/l", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "MXD", "name": "Mixed cells %", "value": "0.072", "unit": "1"},
+        {"original_name": "Neut", "name": "Neutrophils fraction", "value": "0.601"},
+    ]))
+    assert {(m["name"], m["unit"]) for m in markers(records)} == {
+        ("Lymphocytes %", "1"), ("Lymphocytes %", "%"), ("Lymphocytes", "G/l"),
+        ("Mixed cells %", "1"), ("Neutrophils fraction", "")}
+    # a name the table knows stays a one-row override; only the unknown MXD is learned, at its unit
+    assert "the analyte table says Neutrophils" in p.stdout
+    assert (records / "aliases.csv").read_text().splitlines()[1:] == ["MXD,1,Mixed cells %"]
+    p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
+        {"original_name": "MXD", "value": "7.2", "unit": "%", "source": LETTER, "date": "2025-05-02"}]), check=False)
+    assert p.returncode == 1 and "unknown blood analyte" in p.stdout
+
+
+def test_note_is_kept_and_shown(records, tmp_path):
+    run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "LDH", "value": "300", "unit": "U/L", "note": "Tájékoztató adat hemolízis miatt"}]))
+    assert markers(records)[0]["note"] == "Tájékoztató adat hemolízis miatt"
+    assert "300 (2025-03-14, Tájékoztató adat hemolízis miatt)" in run("records.py", "table", records).stdout
+
+
+def test_hungarian_egfr_unit_matches_and_missing_units_are_their_own_warning(records, tmp_path):
+    run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "eGFR", "value": "95", "unit": "(ml/perc)/1,73 m2"},
+        {"original_name": "eGFR", "value": "93", "unit": "mL/min/1.73m2", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Ferritin", "value": "40", "unit": "ug/l"},
+        {"original_name": "Ferritin", "value": "41", "source": LETTER, "date": "2025-05-02"},
+    ]))
+    out = run("records.py", "check", records).stdout
+    assert "units" not in out.replace("have no unit", "")
+    assert "Ferritin: 1 of 2 results have no unit" in out
+
+
+def test_check_names_the_yaml_error_line(records):
+    path = records / LAB
+    path.write_text(path.read_text().replace("summary: Synthetic.", "summary: CK high: 817"), encoding="utf-8")
+    p = run("records.py", "check", records, check=False)
+    assert p.returncode == 1
+    assert f"{LAB}: frontmatter is not valid YAML at line 10" in p.stdout
 
 
 # ---------------------------------------------------------------- index, table, check

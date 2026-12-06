@@ -18,13 +18,14 @@ Usage: uv run records.py <command> <records-dir> [options]
   check <records>              Report problems; exits 1 on errors, 0 on warnings only.
 
 Staged rows (rows.csv) need columns original_name, value, date, source, and may carry name,
-specimen, loinc, unit, ref_range, flag. `source` is the document's path inside the records folder,
+specimen, loinc, unit, ref_range, flag, note. `source` is the document's path inside the records folder,
 such as documents/2025-03-14_lab_example-lab.md. `specimen` is blood when empty, or one of urine,
 stool, csf, saliva, semen; a non-blood result's canonical name starts with its specimen (Urine pH).
 Rows without `name` are named from the bundled references/analytes.csv and the folder's own
 aliases.csv, matching only names of the row's specimen. A row whose `name` is new for its
-original name adds that pair to aliases.csv, so later runs name it the same way; a `name` that
-differs from an aliases.csv entry corrects that entry. A row without `loinc` gets the code the
+original name and unit adds that pair to aliases.csv, so later runs name it the same way at the
+same unit; a `name` that differs from an aliases.csv entry corrects that entry. A name the
+analyte table knows is never learned as an alias for another name. A row without `loinc` gets the code the
 analyte table, or an earlier row of the same name and unit, gives. The flag is the report's own;
 a range that disagrees with it is printed as a note. markers.csv keeps every row each document
 holds; `index` and `table` count a result several documents report once.
@@ -43,7 +44,7 @@ import yaml
 
 SKILL = Path(__file__).resolve().parent.parent
 ANALYTES = SKILL / "references" / "analytes.csv"
-COLUMNS = ["name", "loinc", "date", "value", "unit", "ref_range", "flag", "original_name", "source"]
+COLUMNS = ["name", "loinc", "date", "value", "unit", "ref_range", "flag", "original_name", "source", "note"]
 FLAGS = {"", "H", "L", "HH", "LL", "A"}
 DOC_TYPES = {"lab", "imaging", "discharge", "visit", "pathology", "procedure", "prescription",
              "vaccination", "other"}
@@ -56,6 +57,7 @@ COMMA_DECIMAL = re.compile(r"\d,\d")
 SPECIMENS = {"blood": "", "urine": "Urine", "stool": "Stool", "csf": "CSF", "saliva": "Saliva",
              "semen": "Semen"}
 ACCREDITATION = re.compile(r"\s+\(A\d*\)$")  # SYNLAB's "Ferritin (A)": accredited test
+BLOOD_SAMPLE = re.compile(r" (szerum|plazma|serum|plasma)$")  # after name_key: no accents or hyphens
 RANGE = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)$")
 BOUND = re.compile(r"^(<=|>=|<|>|≤|≥)\s*(-?\d+(?:\.\d+)?)$")
 
@@ -92,7 +94,8 @@ SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
 def unit_key(u: str) -> str:
     """Match key for units. Case matters (G/L is 10^9/L, g/L is grams), except for the litre."""
-    u = u.strip().replace(" ", "").replace("μ", "u").replace("µ", "u").replace(",", ".")
+    u = u.strip().replace(" ", "").replace("(", "").replace(")", "")
+    u = u.replace("μ", "u").replace("µ", "u").replace(",", ".")
     u = u.replace("perc", "min").replace("óra", "h").replace("mcg", "ug").replace("Giga", "G").replace("Tera", "T")
     u = re.sub(r"^[x×*]", "", u.translate(SUPERSCRIPT)).replace("10*", "10^").replace("E9/", "10^9/")
     u = re.sub(r"^10(\d+)/", r"10^\1/", u)  # 10⁹/L arrives as 109/L
@@ -171,10 +174,10 @@ class Names:
             for a in filter(None, row["aliases"].split("|")):
                 self.alias[(specimen, name_key(a))] = name
         self.known = set(self.units)
-        self.local = {(specimen_of(r["name"]), name_key(r["original_name"])): r
+        # Learned pairs hold for the unit they were learned with: a bare "Ly" printed as a
+        # fraction must not name a later "Ly" in % or G/L.
+        self.local = {(specimen_of(r["name"]), name_key(r["original_name"]), unit_key(r.get("unit", ""))): r
                       for r in read_csv(self.local_path)}
-        for key, row in self.local.items():
-            self.alias[key] = row["name"]
         # Codes looked up for earlier rows, for names and units the analyte table does not cover.
         for r in read_csv(records / "markers.csv"):
             key = (r["name"], unit_key(r["unit"]))
@@ -183,34 +186,39 @@ class Names:
         self.changed = False
 
     def resolve(self, original: str, unit: str, specimen: str) -> str | None:
-        """The canonical name, moved between `X` and `X %` when the unit says which one it is."""
-        name = self.lookup(specimen, name_key(original))
+        """The canonical name: this folder's alias for the name at this unit, else the analyte
+        table's, moved between `X` and `X %` when the unit belongs to only one of them."""
+        key, u = name_key(original), unit_key(unit)
+        if row := self.local.get((specimen, key, u)):
+            return row["name"]
+        name = self.lookup(specimen, key)
         if not name:
             return None
-        percent = unit_key(unit) == "%"
-        if percent and f"{name} %" in self.known:
-            return f"{name} %"
-        if not percent and unit and name.endswith(" %") and name[:-2] in self.known:
-            return name[:-2]
+        base = name[:-2] if name.endswith(" %") else name
+        for candidate in (f"{base} %", base):
+            if candidate in self.known and u in self.units[candidate]:
+                return candidate
         return name
 
     def lookup(self, specimen: str, key: str) -> str | None:
-        """The name for a key, or for "Kálium (K)" the name both its parts agree on."""
+        """The name for a key, or for "Kálium (K)" the name both its parts agree on. A blood
+        name may end in its sample type: "Cink (Zn) - szérum"."""
         if name := self.alias.get((specimen, key)):
             return name
+        if specimen == "blood" and (m := BLOOD_SAMPLE.search(key)):
+            return self.lookup(specimen, key[:m.start()])
         if m := re.fullmatch(r"(.+?)\s*\(([^()]+)\)", key):
             outer, inner = (self.alias.get((specimen, part)) for part in m.groups())
             if outer and outer == inner:
                 return outer
         return None
 
-    def is_local(self, original: str, specimen: str) -> bool:
-        return (specimen, name_key(original)) in self.local
+    def is_local(self, original: str, unit: str, specimen: str) -> bool:
+        return (specimen, name_key(original), unit_key(unit)) in self.local
 
-    def learn(self, original: str, name: str) -> None:
-        key = (specimen_of(name), name_key(original))
-        self.alias[key] = name
-        self.local[key] = {"original_name": original, "name": name}
+    def learn(self, original: str, unit: str, name: str) -> None:
+        key = (specimen_of(name), name_key(original), unit_key(unit))
+        self.local[key] = {"original_name": original, "unit": unit, "name": name}
         self.changed = True
 
     def loinc_for(self, name: str, unit: str) -> str:
@@ -221,28 +229,32 @@ class Names:
 
     def save(self) -> None:
         if self.changed:
-            rows = sorted(self.local.values(), key=lambda r: (name_key(r["original_name"]), r["name"]))
-            write_csv(self.local_path, rows, ["original_name", "name"])
+            rows = sorted(self.local.values(), key=lambda r: (name_key(r["original_name"]), unit_key(r.get("unit", "")), r["name"]))
+            write_csv(self.local_path, rows, ["original_name", "unit", "name"])
 
 
-def frontmatter(path: Path) -> dict | None:
+def frontmatter(path: Path) -> tuple[dict | None, str]:
+    """The frontmatter, or None and why it cannot be read."""
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
-        return None
+        return None, "no YAML frontmatter"
     end = text.find("\n---", 4)
     if end < 0:
-        return None
+        return None, "frontmatter has no closing ---"
     try:
         # BaseLoader keeps every value a string: a date stays 2025-03-14, a hash never becomes a number.
         data = yaml.load(text[4:end], Loader=yaml.BaseLoader)
-    except yaml.YAMLError:
-        return None
-    return data if isinstance(data, dict) else None
+    except yaml.YAMLError as e:
+        mark = getattr(e, "problem_mark", None)
+        where = f" at line {mark.line + 2}" if mark else ""  # +1 for 0-based, +1 for the opening ---
+        problem = getattr(e, "problem", None) or str(e).splitlines()[0]
+        return None, f"frontmatter is not valid YAML{where}: {problem}; quote values that hold ': '"
+    return (data, "") if isinstance(data, dict) else (None, "frontmatter is not a YAML mapping")
 
 
-def documents(records: Path) -> list[tuple[Path, dict | None]]:
+def documents(records: Path) -> list[tuple[Path, dict | None, str]]:
     docs = records / "documents"
-    return [(p, frontmatter(p)) for p in sorted(docs.glob("*.md"))] if docs.is_dir() else []
+    return [(p, *frontmatter(p)) for p in sorted(docs.glob("*.md"))] if docs.is_dir() else []
 
 
 # ---------------------------------------------------------------- merge
@@ -294,11 +306,11 @@ def validate(row: dict, n: int, records: Path, names: Names) -> tuple[dict | Non
             errors.append(f"{where}: unknown {specimen} analyte; give it a canonical `name` (see analytes.csv)")
         name = known or ""
     elif not known:
-        names.learn(row["original_name"], name)
-        notes.append(f"alias added: {row['original_name']!r} -> {name}")
-    elif known != name and names.is_local(row["original_name"], specimen):
-        names.learn(row["original_name"], name)
-        notes.append(f"alias changed: {row['original_name']!r} -> {name} (was {known})")
+        names.learn(row["original_name"], unit, name)
+        notes.append(f"alias added: {row['original_name']!r} at unit {unit!r} -> {name}")
+    elif known != name and names.is_local(row["original_name"], unit, specimen):
+        names.learn(row["original_name"], unit, name)
+        notes.append(f"alias changed: {row['original_name']!r} at unit {unit!r} -> {name} (was {known})")
     elif known != name:
         notes.append(f"{where}: named {name} for this row; the analyte table says {known}")
     if errors:
@@ -388,6 +400,8 @@ def cell(r: dict, with_date=True, unit=False, ref=False) -> str:
     extra = [r["date"]] if with_date else []
     if ref and r["ref_range"]:
         extra.append(f"ref {r['ref_range']}")
+    if r.get("note"):
+        extra.append(r["note"])
     return f"{s} ({', '.join(extra)})" if extra else s
 
 
@@ -422,10 +436,10 @@ def problems(records: Path) -> tuple[list[str], list[str]]:
     for r in marker_rows:
         counts[r["source"]] += 1
     shas = defaultdict(list)
-    for path, fm in docs:
+    for path, fm, why in docs:
         rel = path.relative_to(records).as_posix()
         if fm is None:
-            errors.append(f"{rel}: no YAML frontmatter")
+            errors.append(f"{rel}: {why}")
             continue
         missing = [f for f in DOC_FIELDS if not fm.get(f)]
         if missing:
@@ -443,14 +457,17 @@ def problems(records: Path) -> tuple[list[str], list[str]]:
     for rels in shas.values():
         if len(rels) > 1:
             errors.append(f"same PDF extracted twice: {', '.join(rels)}")
-    names = {p.relative_to(records).as_posix() for p, _ in docs}
+    names = {p.relative_to(records).as_posix() for p, _, _ in docs}
     for src in sorted(counts):
         if src not in names:
             errors.append(f"markers.csv: {counts[src]} rows cite {src}, which does not exist")
     for analyte, rows in history(records).items():
-        units = {unit_key(r["unit"]) for r in rows}
+        units = {unit_key(r["unit"]) for r in rows if r["unit"]}
         if len(units) > 1:
-            warnings.append(f"{analyte}: results in {len(units)} units ({', '.join(sorted({r['unit'] for r in rows}))}); compare with care")
+            warnings.append(f"{analyte}: results in {len(units)} units ({', '.join(sorted({r['unit'] for r in rows if r['unit']}))}); compare with care")
+        unitless = sum(not r["unit"] for r in rows)
+        if units and unitless:
+            warnings.append(f"{analyte}: {unitless} of {len(rows)} results have no unit; check the report")
         if analyte not in known and not any(r["loinc"] for r in rows):
             warnings.append(f"{analyte}: no LOINC; look one up (see references/loinc.md)")
     return errors, warnings
@@ -468,7 +485,7 @@ def check(records: Path) -> int:
 
 
 def index(records: Path) -> int:
-    docs = [(p, fm) for p, fm in documents(records) if fm]
+    docs = [(p, fm) for p, fm, _ in documents(records) if fm]
     docs.sort(key=lambda d: (str(d[1].get("date", "")), d[0].name))
     hist = history(records)
     per_doc = defaultdict(lambda: [0, 0])
