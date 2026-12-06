@@ -1,15 +1,13 @@
 # LED art
 
-The top-level README's banner and skill icons are SVGs drawn as an amber dot-matrix board, and
-`RECOMMENDED.md` uses the same board in cyan. `led.py` draws all of them from code, along with the
-social preview. The banners and the `skillsfile` card animate; the skill icons are stills.
+The top-level README's banner and `skillsfile` card are animated SVGs drawn as an amber dot-matrix
+board, and `RECOMMENDED.md`'s banner uses the same board in cyan. `led.py` draws all of them from
+code, along with the static social preview.
 
 | File | Shows |
 | --- | --- |
 | `.assets/banner.svg` | `council-debate` and `hill-climb` either side of the title |
-| `.assets/<skill>/icon.svg` | One still per skill, on a square 25 x 25 board: the poster frame of its loop |
 | `.assets/recommended/banner.svg` | `RECOMMENDED.md`'s title between `thermo-nuclear-code-quality-review` and `bro` |
-| `.assets/recommended/<skill>/icon.svg` | The same for each skill in `RECOMMENDED.md`, in cyan so they read as someone else's |
 | `.assets/skillsfile/demo.svg` | The install section's `skillsfile` card: repos, a pinned `skills.yaml`, installed skills, and a patch that survives an update |
 | `.assets/social-preview.png` | 1280 x 640 still for the repository's social preview |
 
@@ -19,8 +17,8 @@ finished frame and stays still.
 
 ## Motion
 
-The animations, and the loops the icons' stills come from, follow Emil Kowalski's animation
-rules, with shared timings in `led.py`'s motion section:
+The animations follow Emil Kowalski's animation rules, with shared timings in `led.py`'s motion
+section:
 
 - **One accent per beat.** Something that matters pulses once (`PULSE`, 240 ms); nothing blinks.
 - **A glint says done.** A finished drawing gets one band crossing it on the strong ease-in-out
@@ -33,7 +31,7 @@ rules, with shared timings in `led.py`'s motion section:
 ## Regenerate
 
 ```bash
-python3 .assets/led/led.py         # icons and banner
+python3 .assets/led/led.py         # banners and the skillsfile card
 python3 .assets/led/led.py --png   # also the social preview, needs Chrome
 ```
 

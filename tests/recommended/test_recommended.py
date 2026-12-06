@@ -1,4 +1,4 @@
-"""RECOMMENDED.md stays consistent: every card has an icon and an install entry, and back.
+"""RECOMMENDED.md stays consistent: every card has an install entry, and back.
 
 Run: uv run --with pytest --with pyyaml pytest tests/recommended
 """
@@ -10,7 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = (ROOT / "RECOMMENDED.md").read_text()
-CARD = re.compile(r'<a href="https://github\.com/([^/]+/[^/]+)/tree/main/([^"]+)"><img src="\./\.assets/recommended/([^/]+)/icon\.svg"')
+CARD = re.compile(r'<a href="https://github\.com/([^/]+/[^/]+)/tree/main/([^"]+)"><strong><code>([^<]+)</code>')
 
 
 def cards():
@@ -34,11 +34,6 @@ def test_cards_link_to_the_installed_source():
         else:
             assert entry["source"] == source, name
             assert entry.get("path", path) == path, name
-
-
-def test_every_card_has_an_icon():
-    for name in cards():
-        assert (ROOT / ".assets" / "recommended" / name / "icon.svg").is_file(), name
 
 
 def test_readme_points_here():

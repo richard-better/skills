@@ -17,13 +17,11 @@ best in T3 Code.
 Put one question to models from different labs and see where they agree.
 </td>
 <td width="33%" valign="top">
-<a href="./skills/council/"><img src="./.assets/council/icon.svg" alt="council icon"></a>
-<br><a href="./skills/council/"><strong><code>council</code></strong></a><br>
+<a href="./skills/council/"><strong><code>council</code></strong></a><br>
 Ask models from three labs the same question and see where they agree, adapted from <a href="https://github.com/t3dotgg/tstack/tree/main/skills/council">tstack</a><br>Say <em>"council"</em>
 </td>
 <td width="33%" valign="top">
-<a href="./skills/council-debate/"><img src="./.assets/council-debate/icon.svg" alt="council-debate icon"></a>
-<br><a href="./skills/council-debate/"><strong><code>council-debate</code></strong></a><br>
+<a href="./skills/council-debate/"><strong><code>council-debate</code></strong></a><br>
 Debate rounds for <code>council</code>: each member rebuts the others<br>Say <em>"council, debate this"</em>
 </td>
 </tr>
@@ -37,13 +35,11 @@ Debate rounds for <code>council</code>: each member rebuts the others<br>Say <em
 Hand agents long work and a goal they can measure, and let them keep going.
 </td>
 <td width="33%" valign="top">
-<a href="./skills/outer-loop-t3/"><img src="./.assets/outer-loop-t3/icon.svg" alt="outer-loop-t3 icon"></a>
-<br><a href="./skills/outer-loop-t3/"><strong><code>outer-loop-t3</code></strong></a><br>
+<a href="./skills/outer-loop-t3/"><strong><code>outer-loop-t3</code></strong></a><br>
 One thread that launches, unblocks and supervises your other threads<br>Say <em>"outer loop"</em>
 </td>
 <td width="33%" valign="top">
-<a href="./skills/hill-climb/"><img src="./.assets/hill-climb/icon.svg" alt="hill-climb icon"></a>
-<br><a href="./skills/hill-climb/"><strong><code>hill-climb</code></strong></a><br>
+<a href="./skills/hill-climb/"><strong><code>hill-climb</code></strong></a><br>
 Push a measured number toward a target, keeping only real wins<br>Say <em>"hill climb this to X"</em>
 </td>
 </tr>
@@ -57,26 +53,22 @@ Push a measured number toward a target, keeping only real wins<br>Say <em>"hill 
 Design, score and catalog your app's components and screens.
 </td>
 <td width="33%" valign="top">
-<a href="./skills/ui-judge/"><img src="./.assets/ui-judge/icon.svg" alt="ui-judge icon"></a>
-<br><a href="./skills/ui-judge/"><strong><code>ui-judge</code></strong></a><br>
+<a href="./skills/ui-judge/"><strong><code>ui-judge</code></strong></a><br>
 Score screenshots with a blind panel of models from different labs, against a default taste or your own<br>Say <em>"judge this UI"</em>
 </td>
 <td width="33%" valign="top">
-<a href="./skills/ui-climb/"><img src="./.assets/ui-climb/icon.svg" alt="ui-climb icon"></a>
-<br><a href="./skills/ui-climb/"><strong><code>ui-climb</code></strong></a><br>
+<a href="./skills/ui-climb/"><strong><code>ui-climb</code></strong></a><br>
 Climb a screen's design, scored by <code>ui-judge</code><br>Say <em>"UI climb"</em>
 </td>
 </tr>
 <tr></tr>
 <tr>
 <td width="33%" valign="top">
-<a href="./skills/screen-atlas/"><img src="./.assets/screen-atlas/icon.svg" alt="screen-atlas icon"></a>
-<br><a href="./skills/screen-atlas/"><strong><code>screen-atlas</code></strong></a><br>
+<a href="./skills/screen-atlas/"><strong><code>screen-atlas</code></strong></a><br>
 Photograph every screen of your app, map how they link, and re-shoot only what merged PRs changed<br>Say <em>"build a screen atlas"</em>
 </td>
 <td width="33%" valign="top">
-<a href="./skills/compound-components/"><img src="./.assets/compound-components/icon.svg" alt="compound-components icon"></a>
-<br><a href="./skills/compound-components/"><strong><code>compound-components</code></strong></a><br>
+<a href="./skills/compound-components/"><strong><code>compound-components</code></strong></a><br>
 Design a React component's API as props, slots or compound parts, and build compound parts that share state and stay type-safe<br>Say <em>"make this a compound component"</em>
 </td>
 </tr>
@@ -90,8 +82,7 @@ Design a React component's API as props, slots or compound parts, and build comp
 Turn documents stuck as images back into source you can edit.
 </td>
 <td width="33%" valign="top">
-<a href="./skills/diagram-rebuild/"><img src="./.assets/diagram-rebuild/icon.svg" alt="diagram-rebuild icon"></a>
-<br><a href="./skills/diagram-rebuild/"><strong><code>diagram-rebuild</code></strong></a><br>
+<a href="./skills/diagram-rebuild/"><strong><code>diagram-rebuild</code></strong></a><br>
 Turn a diagram that exists only as an image into editable Excalidraw or <a href="https://github.com/cathrynlavery/diagram-design"><code>diagram-design</code></a> source, checked by a fresh reviewer each round<br>Say <em>"rebuild this diagram"</em>
 </td>
 <td width="33%"></td>
@@ -106,13 +97,11 @@ Turn a diagram that exists only as an image into editable Excalidraw or <a href=
 Turn medical records into data you can track, then have panels of models review them.
 </td>
 <td width="33%" valign="top">
-<a href="./skills/health-records/"><img src="./.assets/health-records/icon.svg" alt="health-records icon"></a>
-<br><a href="./skills/health-records/"><strong><code>health-records</code></strong></a><br>
+<a href="./skills/health-records/"><strong><code>health-records</code></strong></a><br>
 Turn health PDFs, in any language, into faithful documents and a <code>markers.csv</code> of lab results for trends<br>Say <em>"add these lab results"</em>
 </td>
 <td width="33%" valign="top">
-<a href="./skills/health-differential/"><img src="./.assets/health-differential/icon.svg" alt="health-differential icon"></a>
-<br><a href="./skills/health-differential/"><strong><code>health-differential</code></strong></a><br>
+<a href="./skills/health-differential/"><strong><code>health-differential</code></strong></a><br>
 One <code>council</code> per diagnostic role looks for what your records have not flagged<br>Say <em>"second look at my records"</em>
 </td>
 </tr>
@@ -126,8 +115,7 @@ One <code>council</code> per diagnostic role looks for what your records have no
 Chores for your own devices.
 </td>
 <td width="33%" valign="top">
-<a href="./skills/ios-app-cleanup/"><img src="./.assets/ios-app-cleanup/icon.svg" alt="ios-app-cleanup icon"></a>
-<br><a href="./skills/ios-app-cleanup/"><strong><code>ios-app-cleanup</code></strong></a><br>
+<a href="./skills/ios-app-cleanup/"><strong><code>ios-app-cleanup</code></strong></a><br>
 Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App Store icons<br>Run <code>/ios-app-cleanup</code> (manual only)
 </td>
 <td width="33%"></td>
@@ -228,11 +216,6 @@ npx skills add cathrynlavery/diagram-design
 <table>
 <tr>
 <td valign="top">
-<a href="./RECOMMENDED.md"><img src="./.assets/recommended/grilling/icon.svg" alt="grilling icon" width="80"></a>
-<a href="./RECOMMENDED.md"><img src="./.assets/recommended/sol-loop/icon.svg" alt="sol-loop icon" width="80"></a>
-<a href="./RECOMMENDED.md"><img src="./.assets/recommended/full-send/icon.svg" alt="full-send icon" width="80"></a>
-<a href="./RECOMMENDED.md"><img src="./.assets/recommended/show-me/icon.svg" alt="show-me icon" width="80"></a>
-<a href="./RECOMMENDED.md"><img src="./.assets/recommended/emil-animate/icon.svg" alt="emil-animate icon" width="80"></a>
 <h3><a href="./RECOMMENDED.md">Skills I recommend</a></h3>
 Fifteen skills by other people that I keep reaching for: planning, review, shipping, writing
 and design, from <code>mattpocock</code>, <code>t3dotgg</code>, <code>emilkowalski</code> and more.
