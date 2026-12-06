@@ -60,7 +60,7 @@ date: 2025-03-14          # sample collection, visit or admission date, not the 
 type: lab                 # lab | imaging | discharge | visit | pathology | procedure | prescription | vaccination | other
 provider: 'Example Lab'   # as printed
 title: 'Chemistry and blood count'   # English: it is the document's link text in index.md
-clinician: 'Dr. Jane Doe' # optional: who signed the document, or ordered the tests if printed
+clinician: 'Dr. Jane Doe' # optional: the physician responsible, see below
 language: hu              # ISO 639-1 code of the original
 source: 2025-03-14_lab_example-lab.pdf
 sha256: <from extract.py>
@@ -71,7 +71,9 @@ summary: 'Fasting glucose high (6.4), ferritin low (18), mild microcytic anaemia
 
 Single-quote the free-text values (`provider`, `title`, `clinician`, `summary`), doubling any `'`
 inside: an unquoted `: ` breaks the frontmatter. A discharge letter's date is the admission date;
-the body keeps every other date.
+the body keeps every other date. `clinician` is the physician who wrote or signed the document; on
+a lab report, the ordering physician when printed. Leave it out when only non-physician staff
+(a validating technician) signed.
 
 The summary is one English line naming what a clinician would look at first, and any result
 still pending. The body is a **faithful** transcription:
@@ -84,13 +86,16 @@ still pending. The body is a **faithful** transcription:
   row, with its name cell empty when the report prints none. A full-width line, such as a
   reference range change, ends the table: write the line, and continue in a new table with the
   same header.
-- Leave out page furniture: repeated headers and footers, barcodes, page numbers.
-- Replace what identifies the person outside the document with `[ID]`: national ID (TAJ),
-  insurance, passport and hospital patient numbers (MRN). Replace access credentials with
-  `[credential]`: image or result share links and their tokens, passwords, portal PINs. Keep the
-  name, birth date and the document's own numbers (report, accession or log numbers).
-- Mark what you cannot read `[illegible]`. A value with any digit you cannot read is
-  `[illegible]` as a whole.
+- Leave out page furniture: repeated headers and footers, barcodes, page numbers. Transcribe a
+  sheet scanned twice once; where a copy adds something, such as a receipt or stamp laid over
+  it, transcribe what it adds.
+- Replace national ID (TAJ), insurance, passport and hospital patient numbers (MRN) with `[ID]`.
+  Replace access credentials with `[credential]`: share links and their tokens, passwords, portal
+  PINs, and any code that opens or changes a record, such as an e-prescription code printed with
+  its verify or cancel link. Keep everything else, contact details included: the records folder
+  is private. Copy a mask the document prints (`**** 1234`) as printed.
+- Mark what you cannot read `[illegible]`. A result value with any digit you cannot read is
+  `[illegible]` as a whole; in other text, mark only the part you cannot read.
 
 Done when every PDF from step 2 has its document or a `FAIL` reason, and each document's
 frontmatter is complete.
@@ -102,23 +107,30 @@ per result to `<scratch>/rows.csv` with the columns `original_name, specimen, va
 ref_range, flag, date, source, note`. Add `name` for a test the analyte table does not know, or
 where its name is wrong for this report, such as a method-specific test or a D3-only vitamin D.
 
-A result is a measured or derived value about the patient: a lab analyte, an index computed from
-them (HOMA-IR, Mentzer index), or a vital sign (weight, height, BMI, blood pressure as separate
-systolic and diastolic rows, heart rate). Sample quality indices (lipaemia, icterus, haemolysis),
-answers to questions (`K-vitamin antagonista: Nem`), interpretation rows, pending or not
-performed tests, and `[illegible]` values get no row.
+A result is a number or graded finding measured or derived about the patient: a lab analyte, an
+index computed from them (HOMA-IR, Mentzer index), a vital sign, or a measurement from a function
+test or scan (spirometry, DEXA, audiometry thresholds, ECG intervals).
+[references/measurements.md](references/measurements.md) names the non-lab ones. Prose findings
+(`type C tympanogram`), predicted or reference values, sample quality indices (lipaemia, icterus,
+haemolysis), answers to questions (`K-vitamin antagonista: Nem`), interpretation rows, pending or
+not performed tests, and `[illegible]` values get no row.
 
 - Copy `original_name` as printed, accreditation marks such as `(A)` included; the merge ignores
   them when it matches names.
 - Set `specimen` for every result not from blood: `urine`, `stool`, `csf`, `saliva` or `semen`.
   A urinalysis `pH` or `Fehérje` is then named only from urine tests, and its canonical name
-  starts with the specimen: `Urine protein`. Empty means blood.
-- Write `value` and `ref_range` with decimal dots. Copy a qualitative range (`Negatív`,
-  `normális`) as printed; leave it empty where the report prints a placeholder such as `----`.
+  starts with the specimen: `Urine protein`. Empty means blood, or no specimen at all: vital
+  signs, function tests and scans.
+- Write `value` and `ref_range` with decimal dots. Copy a range as printed: qualitative
+  (`Negatív`, `normális`) or open (`- 50`, `1.04 -`). Leave it empty where the report prints a
+  placeholder such as `----`. Reference lines printed under a result that one range cannot hold
+  (morning and afternoon cortisol, negative/borderline/positive bands) go in `note`, as printed.
 - Map the report's flags: `+`, `↑`, `H` to `H`; `-`, `↓`, `L` to `L`; `*` to `A`; critical to
-  `HH` or `LL`. A qualitative result (`positive`, `negatív`, `++`) is the `value`; flag it `A`
-  only when the report marks it abnormal. Leave the flag empty when the report prints none: the
-  merge keeps the report's flag and prints a note where the range disagrees.
+  `HH` or `LL`. A mark with no direction (`*`, bold where the legend says bold is abnormal) is
+  `A`; the merge notes which side of the range the value is on. A qualitative result
+  (`positive`, `negatív`, `++`) is the `value`; flag it `A` only when the report marks it
+  abnormal. Leave the flag empty when the report prints none: the merge keeps the report's flag
+  and prints a note where the range disagrees.
 - A test still pending (`Folyamatban`, `in progress`) or not performed has no result: it stays in
   the document and gets no row.
 - Use the sample's collection date. A report with several draws gets one row per draw. A result
@@ -129,12 +141,13 @@ performed tests, and `[illegible]` values get no row.
   merge learns no alias from a label one file gives two names.
 - Copy a caveat the report prints for one result into `note`, as printed: `Tájékoztató adat
   hemolízis miatt`.
-- Copy `unit` as printed, and leave it empty when none is printed. A differential printed as a
+- Copy `unit` as printed, including a unit printed only in the test name (`eGFR-EPI
+  (mL/min/1.73m2)`), and leave it empty when none is printed. A differential printed as a
   fraction (`0,327` for 32.7 %) takes unit `1`, which files it under the `%` name.
 - Name an unknown test with the canonical English name a clinician would search for, keeping a
   units-specific name like `Neutrophils %` apart from `Neutrophils`. Find its LOINC with
   [references/loinc.md](references/loinc.md) and pass it in `loinc`; later merges reuse it for
-  the same name and unit. A name you give is learned for its original name at that unit only,
+  the same name and unit. Where no code fits, pass `-` so `check` stops asking. A name you give is learned for its original name at that unit only,
   and never when the analyte table already names the test.
 
 ```bash
