@@ -87,7 +87,7 @@ def specimen_of(name: str) -> str:
 SAME_UNIT = {
     "G/L": "10^9/L", "10^3/uL": "10^9/L", "10^3/mm3": "10^9/L", "K/uL": "10^9/L",
     "T/L": "10^12/L", "10^6/uL": "10^12/L", "M/uL": "10^12/L",
-    "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "IU/L": "U/L",
+    "Hgmm": "mmHg", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "IU/L": "U/L",
 }
 SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
@@ -269,7 +269,24 @@ def canonical_source(records: Path, src: str) -> str | None:
     return p.relative_to(root).as_posix()
 
 
-def validate(row: dict, n: int, records: Path, names: Names) -> tuple[dict | None, list[str], list[str]]:
+def label_key(row: dict) -> tuple[str, str, str]:
+    """What a learned alias is keyed on: specimen, original name and unit."""
+    specimen = (row.get("specimen") or "blood").casefold()
+    return specimen, name_key(row.get("original_name", "")), unit_key(row.get("unit", ""))
+
+
+def shared_labels(rows: list[dict]) -> set[tuple[str, str, str]]:
+    """Labels one staged file gives two names, such as "Bal karon: 115 / 78 Hgmm" staged as
+    systolic and diastolic. Neither name may be learned for them."""
+    named = defaultdict(set)
+    for r in rows:
+        if r.get("name"):
+            named[label_key(r)].add(r["name"])
+    return {k for k, v in named.items() if len(v) > 1}
+
+
+def validate(row: dict, n: int, records: Path, names: Names,
+             shared: set = frozenset()) -> tuple[dict | None, list[str], list[str]]:
     errors, notes = [], []
     where = f"row {n} ({row.get('original_name') or '?'})"
     for col in ("original_name", "value", "date", "source"):
@@ -305,6 +322,8 @@ def validate(row: dict, n: int, records: Path, names: Names) -> tuple[dict | Non
         if not known:
             errors.append(f"{where}: unknown {specimen} analyte; give it a canonical `name` (see analytes.csv)")
         name = known or ""
+    elif label_key(row) in shared:
+        notes.append(f"{where}: {row['original_name']!r} at unit {unit!r} names several results here; not learned")
     elif not known:
         names.learn(row["original_name"], unit, name)
         notes.append(f"alias added: {row['original_name']!r} at unit {unit!r} -> {name}")
@@ -336,8 +355,10 @@ def merge(records: Path, staged: Path, clear: list[str]) -> int:
             cleared.add(c)
         else:
             errors.append(f"--clear {src}: not a document in {records}/documents")
-    for n, row in enumerate(read_csv(staged), start=2):
-        out, e, m = validate(row, n, records, names)
+    staged_rows = read_csv(staged)
+    shared = shared_labels(staged_rows)
+    for n, row in enumerate(staged_rows, start=2):
+        out, e, m = validate(row, n, records, names, shared)
         errors += e
         notes += m
         if out:

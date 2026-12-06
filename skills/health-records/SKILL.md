@@ -124,6 +124,9 @@ performed tests, and `[illegible]` values get no row.
 - Use the sample's collection date. A report with several draws gets one row per draw. A result
   with no printed draw date takes the document's date, with `note` saying so: `draw date not
   printed; admission date`.
+- A label printed over two results, such as `Bal karon: 115 / 78 Hgmm`, gets one row per
+  result, each with `original_name` as printed and an explicit `name` (systolic, diastolic). The
+  merge learns no alias from a label one file gives two names.
 - Copy a caveat the report prints for one result into `note`, as printed: `Tájékoztató adat
   hemolízis miatt`.
 - Copy `unit` as printed, and leave it empty when none is printed. A differential printed as a

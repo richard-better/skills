@@ -385,6 +385,17 @@ def test_the_unit_picks_count_percent_or_fraction_and_scopes_learned_aliases(rec
     assert p.returncode == 1 and "unknown blood analyte" in p.stdout
 
 
+def test_one_label_for_two_results_is_not_learned(records, tmp_path):
+    p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "Bal karon", "name": "Systolic blood pressure", "value": "115", "unit": "Hgmm"},
+        {"original_name": "Bal karon", "name": "Diastolic blood pressure", "value": "78", "unit": "Hgmm"},
+    ]))
+    assert {(m["name"], m["loinc"]) for m in markers(records)} == {
+        ("Systolic blood pressure", "8480-6"), ("Diastolic blood pressure", "8462-4")}
+    assert "not learned" in p.stdout and "unusual" not in p.stdout and "alias" not in p.stdout
+    assert not (records / "aliases.csv").exists()
+
+
 def test_note_is_kept_and_shown(records, tmp_path):
     run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "LDH", "value": "300", "unit": "U/L", "note": "Tájékoztató adat hemolízis miatt"}]))
