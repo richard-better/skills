@@ -26,7 +26,8 @@ aliases.csv, matching only names of the row's specimen. A row whose `name` is ne
 original name and unit adds that pair to aliases.csv, so later runs name it the same way at the
 same unit; a `name` that differs from an aliases.csv entry corrects that entry. A name the
 analyte table knows is never learned as an alias for another name. A row without `loinc` gets the code the
-analyte table, or an earlier row of the same name and unit, gives. The flag is the report's own;
+analyte table, or an earlier row of the same name and unit, gives; `-` marks a test looked up with
+no fitting code. The flag is the report's own;
 a range that disagrees with it is printed as a note. markers.csv keeps every row each document
 holds; `index` and `table` count a result several documents report once.
 """
@@ -59,6 +60,8 @@ SPECIMENS = {"blood": "", "urine": "Urine", "stool": "Stool", "csf": "CSF", "sal
 ACCREDITATION = re.compile(r"\s+\(A\d*\)$")  # SYNLAB's "Ferritin (A)": accredited test
 BLOOD_SAMPLE = re.compile(r" (szerum|plazma|serum|plasma)$")  # after name_key: no accents or hyphens
 RANGE = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)$")
+UPTO = re.compile(r"^[-–]\s*(\d+(?:\.\d+)?)$")    # "- 50": at most 50
+FROM = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]$")  # "1.04 -": at least 1.04
 BOUND = re.compile(r"^(<=|>=|<|>|≤|≥)\s*(-?\d+(?:\.\d+)?)$")
 
 
@@ -87,8 +90,10 @@ def specimen_of(name: str) -> str:
 SAME_UNIT = {
     "G/L": "10^9/L", "10^3/uL": "10^9/L", "10^3/mm3": "10^9/L", "K/uL": "10^9/L",
     "T/L": "10^12/L", "10^6/uL": "10^12/L", "M/uL": "10^12/L",
-    "Hgmm": "mmHg", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "IU/L": "U/L",
+    "Hgmm": "mmHg", "/ltrH": "/HPF", "/ltrL": "/LPF", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "IU/L": "U/L",
 }
+# Unit pairs that differ only by a fixed factor, whatever the analyte: values in them compare.
+SCALES = [{"g/dL", "g/L"}, {"mg/dL", "mg/L"}, {"ug/dL", "ug/L"}, {"%", "1", "L/L"}]
 SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
 
@@ -116,6 +121,10 @@ def parse_range(r: str):
     r = r.strip()
     if m := RANGE.match(r):
         return float(m.group(1)), False, float(m.group(2)), False
+    if m := UPTO.match(r):
+        return None, False, float(m.group(1)), False
+    if m := FROM.match(r):
+        return float(m.group(1)), False, None, False
     if m := BOUND.match(r):
         op, x = m.group(1), float(m.group(2))
         strict = op in ("<", ">")
@@ -341,6 +350,8 @@ def validate(row: dict, n: int, records: Path, names: Names,
     calc = computed_flag(row["value"], row.get("ref_range", ""))
     if calc is not None and flag in ("H", "L", "") and flag != calc:
         notes.append(f"{where}: report flag {flag or 'none'} but value/range say {calc or 'none'}; kept the report's")
+    elif calc is not None and flag == "A":
+        notes.append(f"{where}: report flag A; value/range say {calc or 'inside the range'}")
     out = dict(row, name=name, loinc=loinc, unit=unit, flag=flag, source=source)
     return out, errors, notes
 
@@ -450,7 +461,8 @@ def table(records: Path, name: str | None) -> int:
 
 def problems(records: Path) -> tuple[list[str], list[str]]:
     errors, warnings = [], []
-    known = Names(records).known
+    table = Names(records)
+    known = table.known
     docs = documents(records)
     marker_rows = read_csv(records / "markers.csv")
     counts = defaultdict(int)
@@ -483,13 +495,17 @@ def problems(records: Path) -> tuple[list[str], list[str]]:
         if src not in names:
             errors.append(f"markers.csv: {counts[src]} rows cite {src}, which does not exist")
     for analyte, rows in history(records).items():
-        units = {unit_key(r["unit"]) for r in rows if r["unit"]}
-        if len(units) > 1:
-            warnings.append(f"{analyte}: results in {len(units)} units ({', '.join(sorted({r['unit'] for r in rows if r['unit']}))}); compare with care")
+        # No unit is a unit of its own where the table allows it (urine specific gravity 1.015
+        # beside 1020 g/L); elsewhere it is a unit the report left out.
+        unitless_ok = "" in table.units.get(analyte, ())
+        units = {unit_key(r["unit"]) for r in rows if r["unit"] or unitless_ok}
+        if len(units) > 1 and not any(units <= scale for scale in SCALES):
+            shown = sorted({r["unit"] or "no unit" for r in rows if r["unit"] or unitless_ok})
+            warnings.append(f"{analyte}: results in {len(units)} units ({', '.join(shown)}); compare with care")
         unitless = sum(not r["unit"] for r in rows)
-        if units and unitless:
+        if units and unitless and not unitless_ok:
             warnings.append(f"{analyte}: {unitless} of {len(rows)} results have no unit; check the report")
-        if analyte not in known and not any(r["loinc"] for r in rows):
+        if analyte not in known and not any(r["loinc"] for r in rows):  # "-": looked up, none fits
             warnings.append(f"{analyte}: no LOINC; look one up (see references/loinc.md)")
     return errors, warnings
 
@@ -537,11 +553,15 @@ def index(records: Path) -> int:
     out.append("")
 
     total = sum(len(v) for v in hist.values())
+    # Analytes measured once and never flagged, such as an allergen panel, are listed compactly.
+    once = {a: rows[0] for a, rows in hist.items() if len(rows) == 1 and not rows[0]["flag"]}
     out += [f"## Markers ({len(hist)} analytes, {total} results)", "",
             "Latest result per analyte. Every result: `records.py table <records>`, or `markers.csv`.", "",
             "| Analyte | Latest | Unit | Reference | Date | Earlier, newest first | Results | Ever flagged |",
             "|---|---|---|---|---|---|---|---|"]
     for analyte, rows in hist.items():
+        if analyte in once:
+            continue
         last = rows[-1]
         earlier = "; ".join(cell(r, unit=unit_key(r["unit"]) != unit_key(last["unit"]))
                             for r in reversed(rows[-4:-1]))
@@ -551,6 +571,9 @@ def index(records: Path) -> int:
         out.append(f"| {esc(analyte)} | {esc(cell(last, False))} | {esc(last['unit'])} | {esc(last['ref_range'])} | "
                    f"{last['date']} | {esc(earlier)} | {len(rows)} | {ever or ''} |")
     out.append("")
+    if once:
+        out += [f"Measured once, not flagged ({len(once)}): "
+                + "; ".join(f"{a} {cell(r, unit=True)}" for a, r in once.items()), ""]
 
     panels = sorted((records / "panels").glob("*.md")) if (records / "panels").is_dir() else []
     out += ["## Panels", ""]

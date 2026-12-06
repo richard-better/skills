@@ -396,6 +396,48 @@ def test_one_label_for_two_results_is_not_learned(records, tmp_path):
     assert not (records / "aliases.csv").exists()
 
 
+def test_open_dash_ranges_and_undirected_flags(records, tmp_path):
+    p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "GGT", "value": "60", "unit": "U/L", "ref_range": "- 50"},
+        {"original_name": "HDL koleszterin", "value": "0.9", "unit": "mmol/L", "ref_range": "1.04 -"},
+        {"original_name": "Ferritin", "value": "80", "unit": "ug/L", "ref_range": "20-250", "flag": "A"},
+    ]))
+    assert "(GGT): report flag none but value/range say H" in p.stdout
+    assert "(HDL koleszterin): report flag none but value/range say L" in p.stdout
+    assert "(Ferritin): report flag A; value/range say inside the range" in p.stdout
+    assert {m["name"]: m["flag"] for m in markers(records)}["Ferritin"] == "A"
+
+
+def test_check_accepts_scaled_units_and_marked_missing_codes(records, tmp_path):
+    run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "Hemoglobin", "value": "14.1", "unit": "g/dL"},
+        {"original_name": "Hemoglobin", "value": "141", "unit": "g/L", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Ly", "value": "0.33", "unit": "1"},
+        {"original_name": "Ly", "value": "31", "unit": "%", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Fajsúly", "specimen": "urine", "value": "1.015"},
+        {"original_name": "Fajsúly", "specimen": "urine", "value": "1020", "unit": "g/L", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Vörösvértest", "specimen": "urine", "value": "1", "unit": "/ltr(H)"},
+        {"original_name": "Nyírfa pollen", "name": "Birch pollen IgE", "loinc": "-", "value": "<0.1", "unit": "kU/L"},
+    ]))
+    rbc = [m for m in markers(records) if m["name"] == "Urine RBC"][0]
+    assert rbc["loinc"] == "105107-7" and rbc["unit"] == "/ltr(H)"
+    out = run("records.py", "check", records).stdout
+    assert "Hemoglobin" not in out and "Lymphocytes" not in out and "no LOINC" not in out
+    assert "Urine specific gravity: results in 2 units" in out and "have no unit" not in out
+
+
+def test_index_lists_one_unflagged_result_compactly(records, tmp_path):
+    run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "Nyírfa pollen", "name": "Birch pollen IgE", "loinc": "-", "value": "<0.1", "unit": "kU/L"},
+        {"original_name": "FEV1", "value": "6.14", "unit": "L"},
+        {"original_name": "FEV1 post", "value": "6.53", "unit": "L", "flag": "H"},
+    ]))
+    run("records.py", "index", records)
+    index = (records / "index.md").read_text()
+    assert "Measured once, not flagged (2): Birch pollen IgE <0.1 kU/L (2025-03-14); FEV1 6.14 L (2025-03-14)" in index
+    assert "| FEV1 post-bronchodilator | 6.53 H |" in index and "| FEV1 |" not in index
+
+
 def test_note_is_kept_and_shown(records, tmp_path):
     run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "LDH", "value": "300", "unit": "U/L", "note": "Tájékoztató adat hemolízis miatt"}]))

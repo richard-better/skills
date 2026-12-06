@@ -1,5 +1,5 @@
 name,loinc,units,aliases
-Glucose,14749-6,mmol/L,glucose|blood glucose|plasma glucose|serum glucose|glukóz|glükóz|vércukor|glucose (fasting)|glukose|blutzucker
+Glucose,14749-6,mmol/L,glucose|blood glucose|plasma glucose|serum glucose|glukóz|glükóz|vércukor|glucose (fasting)|glükóz (fluoridos cső)|glukose|blutzucker
 Glucose,2345-7,mg/dL,
 HbA1c,4548-4,%,hba1c|hemoglobin a1c|hemoglobin a1c (ngsp)|haemoglobin a1c|glycated hemoglobin|hba1c (dcct)|hba1c ngsp|hba1c (ngsp)|glikált hemoglobin
 HbA1c IFCC,59261-8,mmol/mol,hemoglobin a1c (ifcc)|hba1c (ifcc)|hba1c ifcc|haemoglobin a1c ifcc
@@ -66,26 +66,28 @@ Apolipoprotein A1,1869-7,g/L|mg/dL,apolipoprotein a1|apolipoprotein a-i|apo a1|a
 Apolipoprotein B,1884-6,g/L|mg/dL,apolipoprotein b|apo b|apob|apolipoprotein b-100
 WBC,6690-2,10^9/L|G/L|10^3/µL,wbc|white blood cells|leukocytes|white cell count|fehérvérsejt|fehérvérsejtszám|fvs|leukocyta|leukozyten
 RBC,789-8,10^12/L|T/L|10^6/µL,rbc|red blood cells|erythrocytes|vörösvérsejt|vörösvérsejtszám|erythrocyta|vörösvértest|erythrozyten
-Hemoglobin,718-7,g/L|g/dL,hemoglobin|haemoglobin|hgb|hb|hämoglobin
+Hemoglobin,718-7,g/L|g/dL,hemoglobin|hemoglobin (vvt)|haemoglobin|hgb|hb|hämoglobin
 Hematocrit,4544-3,%|L/L,hematocrit|haematocrit|hct|hematokrit|hämatokrit
 MCV,787-2,fL,mcv|mean corpuscular volume
 MCH,785-6,pg,mch|mean corpuscular hemoglobin
 MCHC,786-4,g/L|g/dL,mchc|mean corpuscular hemoglobin concentration
-RDW,788-0,%,rdw|rdw-cv|red cell distribution width
+RDW,788-0,%,rdw|rdw-cv|red cell distribution width|vvt eloszlás
 Platelets,777-3,10^9/L|G/L|10^3/µL,platelets|plt|platelet count|thrombocytes|thrombocyta|trombocita|trombocitaszám|vérlemezke|thrombozyten
 Mentzer index,,,mentzer index|mentzer
+Large unstained cells %,17788-1,%,large unstained cells %|luc %|luc%
+Large unstained cells,17789-9,10^9/L|G/L|10^3/µL,large unstained cells|luc|luc#
 MPV,32623-1,fL,mpv|mean platelet volume
-Neutrophils %,770-8,%|1,neutrophils %|neutrophil %|neutrophyl %|neutrofil %|neutrofil granulocita %|neutrophile %|neutrophils percent
-Neutrophils,751-8,10^9/L|G/L|10^3/µL,neutrophils|neutrophils absolute|neutrophil count|neutrophyl absz. szám|neutrofil abszolút|neutrofil|neutrofil abszolút értéke|neut|neutrofil granulocita|neutrophile absolut
-Lymphocytes %,736-9,%|1,lymphocytes %|lymphocyte %|lymphocyta %|limfocita %|lymphozyten %
-Lymphocytes,731-0,10^9/L|G/L|10^3/µL,lymphocytes|lymphocytes absolute|lymphocyte count|lymphocyta absz. szám|limfocita abszolút|limfocita|lymfocita|lymfocita abszolút értéke|ly|lym|lymph|lymphozyten absolut
-Monocytes %,5905-5,%|1,monocytes %|monocyte %|monocyta %|monocita %|monozyten %
-Monocytes,742-7,10^9/L|G/L|10^3/µL,monocytes|monocytes absolute|monocyte count|monocyta absz. szám|monocita|monocyta|monocyta abszolút értéke|mono|monozyten absolut
-Eosinophils %,713-8,%|1,eosinophils %|eosinophil %|eosinophyl %|eozinofil %|eozinofil granulocita %|eosinophile %
-Eosinophils,711-2,10^9/L|G/L|10^3/µL,eosinophils|eosinophils absolute|eosinophil count|eosinophyl absz. szám|eozinofil abszolút|eozinofil|eosinofil|eosinofil abszolút értéke|eo|eos|eozinofil granulocita|eosinophile absolut
-Basophils %,706-2,%|1,basophils %|basophil %|basophyl %|bazofil %|bazofil granulocita %|basophile %
-Basophils,704-7,10^9/L|G/L|10^3/µL,basophils|basophils absolute|basophil count|basophyl absz. szám|bazofil abszolút|bazofil|basofil|basofil abszolút értéke|baso|bazofil granulocita|basophile absolut
-ESR,4537-7,mm/h,esr|sed rate|erythrocyte sedimentation rate|we|süllyedés|vvs|vörösvérsejt süllyedés|bsg|blutsenkung
+Neutrophils %,770-8,%|1,neutrophils %|neutrophil %|neutrophyl %|neutrofil %|neutrofil granulocita %|neutrophile %|neutrophils percent|ne%
+Neutrophils,751-8,10^9/L|G/L|10^3/µL,neutrophils|neutrophils absolute|neutrophil count|neutrophyl absz. szám|neutrofil abszolút|neutrofil|neutrofil abszolút értéke|neut|neutrofil granulocita|neutrophile absolut|ne#
+Lymphocytes %,736-9,%|1,lymphocytes %|lymphocyte %|lymphocyta %|limfocita %|lymphozyten %|ly%
+Lymphocytes,731-0,10^9/L|G/L|10^3/µL,lymphocytes|lymphocytes absolute|lymphocyte count|lymphocyta absz. szám|limfocita abszolút|limfocita|lymfocita|lymfocita abszolút értéke|ly|lym|lymph|lymphozyten absolut|ly#
+Monocytes %,5905-5,%|1,monocytes %|monocyte %|monocyta %|monocita %|monozyten %|mo%
+Monocytes,742-7,10^9/L|G/L|10^3/µL,monocytes|monocytes absolute|monocyte count|monocyta absz. szám|monocita|monocyta|monocyta abszolút értéke|mono|monozyten absolut|mo#
+Eosinophils %,713-8,%|1,eosinophils %|eosinophil %|eosinophyl %|eozinofil %|eozinofil granulocita %|eosinophile %|eo%
+Eosinophils,711-2,10^9/L|G/L|10^3/µL,eosinophils|eosinophils absolute|eosinophil count|eosinophyl absz. szám|eozinofil abszolút|eozinofil|eosinofil|eosinofil abszolút értéke|eo|eos|eozinofil granulocita|eosinophile absolut|eo#
+Basophils %,706-2,%|1,basophils %|basophil %|basophyl %|bazofil %|bazofil granulocita %|basophile %|ba%
+Basophils,704-7,10^9/L|G/L|10^3/µL,basophils|basophils absolute|basophil count|basophyl absz. szám|bazofil abszolút|bazofil|basofil|basofil abszolút értéke|baso|bazofil granulocita|basophile absolut|ba#
+ESR,4537-7,mm/h,esr|sed rate|erythrocyte sedimentation rate|we|süllyedés|vvs|vörösvérsejt süllyedés|vérsejtsüllyedés|bsg|blutsenkung
 Prothrombin time,5902-2,s|sec,prothrombin time|pt|prothrombin idő|protrombin idő|protrombin idő (pi)
 D-dimer,,µg/mL|mg/L|ng/mL|µg/L,d-dimer|d dimer|ddimer
 INR,6301-6,,inr|pt-inr|protrombin inr
@@ -100,9 +102,9 @@ Testosterone,2986-8,ng/dL,
 Free testosterone,14914-6,nmol/L|pmol/L,free testosterone|szabad tesztoszteron|freies testosteron
 Free testosterone,2991-8,pg/mL|ng/dL,
 Free testosterone %,15432-8,%,free testosterone %|szabad tesztoszteron %
-Bioavailable testosterone,41018-3,nmol/L,bioavailable testosterone|bioaktív tesztoszteron|bioverfügbares testosteron
+Bioavailable testosterone,41018-3,nmol/L,bioavailable testosterone|bioaktív tesztoszteron|biológiailag aktív tesztoszteron|bioverfügbares testosteron
 Bioavailable testosterone,2990-0,ng/dL,
-Bioavailable testosterone %,6891-6,%,bioavailable testosterone %|bioaktív tesztoszteron %
+Bioavailable testosterone %,6891-6,%,bioavailable testosterone %|bioaktív tesztoszteron %|biológiailag aktív tesztoszteron %
 SHBG,13967-5,nmol/L,shbg|sex hormone binding globulin|szexhormon-kötő globulin|szexhormon kötő fehérje
 Estradiol,2243-4,pg/mL|ng/L,estradiol|oestradiol|e2|ösztradiol|östradiol
 Estradiol,14715-7,pmol/L,
@@ -123,6 +125,8 @@ LH,10501-5,IU/L|mIU/mL,lh|luteinizing hormone|luteinizáló hormon|lutropin
 Progesterone,14890-8,nmol/L,progesterone|progeszteron|progesteron
 Growth hormone,2963-7,ng/mL|µg/L,growth hormone|gh|hgh|somatotropin|növekedési hormon|wachstumshormon
 Reverse T3,3052-8,ng/mL,reverse t3|rt3|reverz t3
+tTG IgA,31017-7,U/mL|IU/mL|U/L,ttg iga|anti-ttg iga|tissue transglutaminase iga|transzglutamináz iga|szöveti transzglutamináz iga
+tTG IgG,32998-7,U/mL|IU/mL|U/L,ttg igg|anti-ttg igg|tissue transglutaminase igg|transzglutamináz igg|szöveti transzglutamináz igg
 Anti-TPO,8099-4,IU/mL|kIU/L|U/mL,anti-tpo|atpo|tpo antibody|thyroid peroxidase antibody|tireoidea peroxidáz elleni antitest
 Adiponectin,47828-9,µg/mL|mg/L,adiponectin|adiponektin
 Leptin,21365-2,ng/mL|µg/L,leptin
@@ -139,11 +143,11 @@ Urine urobilinogen,13658-0,,urobilinogen|urobilinogén|ubg
 Urine bilirubin,1977-8,,bilirubin
 Urine nitrite,32710-6,,nitrite|nitrit
 Urine blood,725-2,,blood|hemoglobin|vér|blut
-Urine leukocyte esterase,105103-6,,leukocyte esterase|leukocita észteráz|leukocyta észteráz|leukozytenesterase
+Urine leukocyte esterase,105103-6,,leukocyte esterase|leukocita észteráz|leukocyta észteráz|leukocita észteráz (fvs)|leukozytenesterase
 Urine WBC,105104-4,/HPF,wbc|white blood cells|leukocytes|fehérvérsejt|leukocita|leukocyta
 Urine RBC,105107-7,/HPF,rbc|red blood cells|erythrocytes|vörösvértest|vörösvérsejt|erythrocyta
 Urine squamous epithelial cells,105117-6,/HPF,squamous epithelial cells|laphámsejt|plattenepithelien
-Urine renal epithelial cells,105116-8,/HPF,renal epithelial cells|vesehámsejt|src
+Urine renal epithelial cells,105116-8,/HPF,renal epithelial cells|vesehámsejt|vese hámsejt|src
 Urine bacteria,105908-8,/HPF,bacteria|baktérium|bakterien
 Urine yeast,105098-8,/HPF,yeast|budding yeast|sarjadzó gomba|gomba|hefe
 Urine casts,,/LPF,casts|cilinder|zylinder
@@ -154,3 +158,23 @@ BMI,39156-5,kg/m2,bmi|body mass index|testtömegindex
 Systolic blood pressure,8480-6,mmHg,systolic blood pressure|systolic|szisztolés vérnyomás|szisztolés|systolischer blutdruck
 Diastolic blood pressure,8462-4,mmHg,diastolic blood pressure|diastolic|diasztolés vérnyomás|diasztolés|diastolischer blutdruck
 Heart rate,8867-4,/min|bpm,heart rate|pulse|pulzus|szívfrekvencia|puls|herzfrequenz
+SpO2,59408-5,%,spo2|oxygen saturation|pulse oximetry|oxigénszaturáció|szaturáció|sauerstoffsättigung
+Body temperature,8310-5,°C,body temperature|temperature|testhőmérséklet|hőmérséklet|körpertemperatur
+FEV1,20150-9,L,fev1|fev 1|fev1 pre
+FEV1 post-bronchodilator,20155-8,L,fev1 post
+FEV1 % predicted,20152-5,%,fev1 % predicted|fev1 % pred|fev1 %pred|fev1 % ref
+FVC,19868-9,L,fvc|fvc pre
+FVC post-bronchodilator,19874-7,L,fvc post
+FVC % predicted,19872-1,%,fvc % predicted|fvc % pred|fvc %pred|fvc % ref
+FEV1/FVC,19926-5,%|1,fev1/fvc|fev1/fvc pre|tiffeneau index
+FEV1/FVC post-bronchodilator,69970-2,%|1,fev1/fvc post
+PEF,33452-4,L/s|L/min,pef|peak expiratory flow|peak flow|csúcsáramlás
+BMD lumbar spine,24966-4,g/cm2,bmd lumbar spine|bmd l1-l4|lumbar spine bmd|ágyéki gerinc bmd
+T-score lumbar spine,38267-1,,t-score lumbar spine|t-score l1-l4|lumbar spine t-score
+Z-score lumbar spine,85394-5,,z-score lumbar spine|z-score l1-l4|lumbar spine z-score
+BMD total hip,38261-4,g/cm2,bmd total hip|total hip bmd
+T-score total hip,38264-8,,t-score total hip|total hip t-score
+Z-score total hip,80933-5,,z-score total hip|total hip z-score
+BMD femoral neck,,g/cm2,bmd femoral neck|femoral neck bmd|combnyak bmd
+T-score femoral neck,,,t-score femoral neck|femoral neck t-score
+Z-score femoral neck,,,z-score femoral neck|femoral neck z-score
