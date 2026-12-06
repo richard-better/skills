@@ -18,11 +18,15 @@ Usage: uv run records.py <command> <records-dir> [options]
   check <records>              Report problems; exits 1 on errors, 0 on warnings only.
 
 Staged rows (rows.csv) need columns original_name, value, date, source, and may carry name,
-loinc, unit, ref_range, flag. `source` is the document's path inside the records folder, such as
-documents/2025-03-14_lab_example-lab.md. Rows without `name` are named from the bundled
-references/analytes.csv and the folder's own aliases.csv. A row whose `name` is new for its
+specimen, loinc, unit, ref_range, flag. `source` is the document's path inside the records folder,
+such as documents/2025-03-14_lab_example-lab.md. `specimen` is blood when empty, or one of urine,
+stool, csf, saliva, semen; a non-blood result's canonical name starts with its specimen (Urine pH).
+Rows without `name` are named from the bundled references/analytes.csv and the folder's own
+aliases.csv, matching only names of the row's specimen. A row whose `name` is new for its
 original name adds that pair to aliases.csv, so later runs name it the same way; a `name` that
-differs from an aliases.csv entry corrects that entry. markers.csv keeps every row each document
+differs from an aliases.csv entry corrects that entry. A row without `loinc` gets the code the
+analyte table, or an earlier row of the same name and unit, gives. The flag is the report's own;
+a range that disagrees with it is printed as a note. markers.csv keeps every row each document
 holds; `index` and `table` count a result several documents report once.
 """
 
@@ -48,6 +52,10 @@ DOC_FIELDS = ["date", "type", "provider", "title", "language", "source", "sha256
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 NUMBER = re.compile(r"^(<=|>=|<|>|≤|≥)?\s*(-?\d+(?:\.\d+)?)$")
 COMMA_DECIMAL = re.compile(r"\d,\d")
+# Specimen -> the prefix its canonical names start with. Blood names have none.
+SPECIMENS = {"blood": "", "urine": "Urine", "stool": "Stool", "csf": "CSF", "saliva": "Saliva",
+             "semen": "Semen"}
+ACCREDITATION = re.compile(r"\s+\(A\d*\)$")  # SYNLAB's "Ferritin (A)": accredited test
 RANGE = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)$")
 BOUND = re.compile(r"^(<=|>=|<|>|≤|≥)\s*(-?\d+(?:\.\d+)?)$")
 
@@ -56,11 +64,21 @@ BOUND = re.compile(r"^(<=|>=|<|>|≤|≥)\s*(-?\d+(?:\.\d+)?)$")
 
 
 def name_key(s: str) -> str:
-    """Match key for analyte names: no accents, case or stray punctuation."""
-    s = unicodedata.normalize("NFKD", s.strip())
+    """Match key for analyte names: no accents, case, hyphens, stray punctuation or accreditation
+    mark. A trailing # (absolute count) goes too; the unit picks between X and X %."""
+    s = ACCREDITATION.sub("", s.strip().rstrip(" :*"))
+    s = unicodedata.normalize("NFKD", s)
     s = "".join(c for c in s if not unicodedata.combining(c)).casefold()
-    s = re.sub(r"[\s_]+", " ", s)
-    return s.strip(" :*")
+    s = re.sub(r"[\s_\-–]+", " ", s).strip(" :*")
+    return re.sub(r"\s+#$", "", s)
+
+
+def specimen_of(name: str) -> str:
+    """The specimen a canonical name belongs to, from its prefix."""
+    for specimen, prefix in SPECIMENS.items():
+        if prefix and name.startswith(prefix + " "):
+            return specimen
+    return "blood"
 
 
 # Spellings of one unit with the same numeric scale, after unit_key's other rewrites.
@@ -75,10 +93,11 @@ SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 def unit_key(u: str) -> str:
     """Match key for units. Case matters (G/L is 10^9/L, g/L is grams), except for the litre."""
     u = u.strip().replace(" ", "").replace("μ", "u").replace("µ", "u").replace(",", ".")
-    u = u.replace("perc", "min").replace("óra", "h").replace("mcg", "ug")
+    u = u.replace("perc", "min").replace("óra", "h").replace("mcg", "ug").replace("Giga", "G").replace("Tera", "T")
     u = re.sub(r"^[x×*]", "", u.translate(SUPERSCRIPT)).replace("10*", "10^").replace("E9/", "10^9/")
     u = re.sub(r"^10(\d+)/", r"10^\1/", u)  # 10⁹/L arrives as 109/L
-    u = re.sub(r"(?<![A-Za-z])([munpfdk]?)[lL](?![A-Za-z])", lambda m: m.group(1).lower() + "L", u)
+    # A lone l or L (with an SI prefix) is the litre; [^\W\d_] is any letter, accented ones included.
+    u = re.sub(r"(?<![^\W\d_])([munpfdk]?)[lL](?![^\W\d_])", lambda m: m.group(1).lower() + "L", u)
     return SAME_UNIT.get(u, u)
 
 
@@ -135,30 +154,37 @@ def write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
 
 
 class Names:
-    """Original name -> canonical name, and canonical name + unit -> LOINC."""
+    """(Specimen, original name) -> canonical name, and canonical name + unit -> LOINC."""
 
     def __init__(self, records: Path):
-        self.alias: dict[str, str] = {}
+        self.alias: dict[tuple[str, str], str] = {}
         self.loinc: dict[tuple[str, str], str] = {}
         self.units: dict[str, set[str]] = defaultdict(set)
         self.local_path = records / "aliases.csv"
         for row in read_csv(ANALYTES):
             name = row["name"]
+            specimen = specimen_of(name)
             for u in row["units"].split("|"):
                 self.loinc[(name, unit_key(u))] = row["loinc"]
                 self.units[name].add(unit_key(u))
-            self.alias.setdefault(name_key(name), name)
+            self.alias.setdefault((specimen, name_key(name)), name)
             for a in filter(None, row["aliases"].split("|")):
-                self.alias[name_key(a)] = name
+                self.alias[(specimen, name_key(a))] = name
         self.known = set(self.units)
-        self.local = {name_key(r["original_name"]): r for r in read_csv(self.local_path)}
+        self.local = {(specimen_of(r["name"]), name_key(r["original_name"])): r
+                      for r in read_csv(self.local_path)}
         for key, row in self.local.items():
             self.alias[key] = row["name"]
+        # Codes looked up for earlier rows, for names and units the analyte table does not cover.
+        for r in read_csv(records / "markers.csv"):
+            key = (r["name"], unit_key(r["unit"]))
+            if r["loinc"] and key not in self.loinc:
+                self.loinc[key] = r["loinc"]
         self.changed = False
 
-    def resolve(self, original: str, unit: str) -> str | None:
+    def resolve(self, original: str, unit: str, specimen: str) -> str | None:
         """The canonical name, moved between `X` and `X %` when the unit says which one it is."""
-        name = self.alias.get(name_key(original))
+        name = self.lookup(specimen, name_key(original))
         if not name:
             return None
         percent = unit_key(unit) == "%"
@@ -168,11 +194,21 @@ class Names:
             return name[:-2]
         return name
 
-    def is_local(self, original: str) -> bool:
-        return name_key(original) in self.local
+    def lookup(self, specimen: str, key: str) -> str | None:
+        """The name for a key, or for "Kálium (K)" the name both its parts agree on."""
+        if name := self.alias.get((specimen, key)):
+            return name
+        if m := re.fullmatch(r"(.+?)\s*\(([^()]+)\)", key):
+            outer, inner = (self.alias.get((specimen, part)) for part in m.groups())
+            if outer and outer == inner:
+                return outer
+        return None
+
+    def is_local(self, original: str, specimen: str) -> bool:
+        return (specimen, name_key(original)) in self.local
 
     def learn(self, original: str, name: str) -> None:
-        key = name_key(original)
+        key = (specimen_of(name), name_key(original))
         self.alias[key] = name
         self.local[key] = {"original_name": original, "name": name}
         self.changed = True
@@ -185,7 +221,7 @@ class Names:
 
     def save(self) -> None:
         if self.changed:
-            rows = sorted(self.local.values(), key=lambda r: name_key(r["original_name"]))
+            rows = sorted(self.local.values(), key=lambda r: (name_key(r["original_name"]), r["name"]))
             write_csv(self.local_path, rows, ["original_name", "name"])
 
 
@@ -241,17 +277,26 @@ def validate(row: dict, n: int, records: Path, names: Names) -> tuple[dict | Non
     if flag not in FLAGS:
         errors.append(f"{where}: flag {row['flag']!r} is not one of H, L, HH, LL, A or empty")
 
+    specimen = (row.get("specimen") or "blood").casefold()
+    if specimen not in SPECIMENS:
+        errors.append(f"{where}: specimen {row['specimen']!r} is not one of {', '.join(SPECIMENS)}")
+        return None, errors, notes
     unit = row.get("unit", "")
     name = row.get("name", "")
-    known = names.resolve(row["original_name"], unit)
+    if name and specimen_of(name) != specimen:
+        prefix = SPECIMENS[specimen]
+        errors.append(f"{where}: name {name!r} does not fit specimen {specimen}; "
+                      + (f"start it with {prefix!r}" if prefix else "set the row's specimen"))
+        return None, errors, notes
+    known = names.resolve(row["original_name"], unit, specimen)
     if not name:
         if not known:
-            errors.append(f"{where}: unknown analyte; give it a canonical `name` (see analytes.csv)")
+            errors.append(f"{where}: unknown {specimen} analyte; give it a canonical `name` (see analytes.csv)")
         name = known or ""
     elif not known:
         names.learn(row["original_name"], name)
         notes.append(f"alias added: {row['original_name']!r} -> {name}")
-    elif known != name and names.is_local(row["original_name"]):
+    elif known != name and names.is_local(row["original_name"], specimen):
         names.learn(row["original_name"], name)
         notes.append(f"alias changed: {row['original_name']!r} -> {name} (was {known})")
     elif known != name:
@@ -263,10 +308,7 @@ def validate(row: dict, n: int, records: Path, names: Names) -> tuple[dict | Non
 
     loinc = row.get("loinc") or names.loinc_for(name, unit)
     calc = computed_flag(row["value"], row.get("ref_range", ""))
-    if not flag and calc:
-        flag = calc
-        notes.append(f"{where}: flag {calc} computed from the range")
-    elif calc is not None and flag in ("H", "L", "") and flag != calc:
+    if calc is not None and flag in ("H", "L", "") and flag != calc:
         notes.append(f"{where}: report flag {flag or 'none'} but value/range say {calc or 'none'}; kept the report's")
     out = dict(row, name=name, loinc=loinc, unit=unit, flag=flag, source=source)
     return out, errors, notes

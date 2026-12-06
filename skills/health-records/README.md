@@ -16,8 +16,9 @@ LOINC code, so ferritin from three labs in two languages reads as one trend.
 2. The agent writes `documents/<date>_<type>_<provider>.md`: the original wording, every value,
    and frontmatter with date, type, provider and a one-line summary.
 3. It stages each result as a row, and `records.py merge` names it from a table of common
-   analytes (English, Hungarian and German names) and the folder's own aliases, computes flags
-   from reference ranges, and merges it. Rerunning on the same document replaces its rows.
+   analytes (English, Hungarian and German names, blood and urine) and the folder's own aliases,
+   notes values the report's flag and range disagree on, and merges it. Rerunning on the same
+   document replaces its rows.
 4. `records.py index` regenerates `index.md`: every document, and the latest value of every
    analyte with its history. The [`health-differential`](../health-differential/) skill starts there.
 

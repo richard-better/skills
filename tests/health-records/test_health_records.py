@@ -40,7 +40,7 @@ def doc(records: Path, rel: str, **fm) -> None:
 
 
 def stage(path: Path, rows: list[dict]) -> Path:
-    cols = ["original_name", "name", "value", "unit", "ref_range", "flag", "date", "source"]
+    cols = ["original_name", "name", "specimen", "loinc", "value", "unit", "ref_range", "flag", "date", "source"]
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
@@ -136,18 +136,24 @@ def records(tmp_path):
 def test_merge_names_codes_and_flags(records, tmp_path):
     rows = stage(tmp_path / "rows.csv", [
         {"original_name": "Glükóz", "value": "6.4", "unit": "mmol/l", "ref_range": "3.9-6.0", "flag": "H"},
-        {"original_name": "Fehérvérsejt", "value": "5.9", "unit": "G/l", "ref_range": "4.4-12.4"},
+        {"original_name": "Fehérvérsejtszám (A)", "value": "5.9", "unit": "Giga/L", "ref_range": "4.4-12.4"},
+        {"original_name": "Vörösvérsejtszám (A3)", "value": "4.3", "unit": "Tera/L", "ref_range": "4.5-5.9", "flag": "L"},
         {"original_name": "MCV", "value": "78.1", "unit": "fl", "ref_range": "80.0-95.0"},
         {"original_name": "Glucose", "value": "110", "unit": "mg/dL", "ref_range": "70-99", "date": "2024-01-02"},
     ])
-    run("records.py", "merge", records, rows)
+    p = run("records.py", "merge", records, rows)
     got = {(m["name"], m["date"]): m for m in markers(records)}
     assert got[("Glucose", "2025-03-14")]["loinc"] == "14749-6"
     assert got[("Glucose", "2024-01-02")]["loinc"] == "2345-7"
-    assert got[("Glucose", "2024-01-02")]["flag"] == "H"
     assert got[("WBC", "2025-03-14")]["loinc"] == "6690-2"
-    assert got[("MCV", "2025-03-14")]["flag"] == "L"
-    assert [m["name"] for m in markers(records)] == ["Glucose", "Glucose", "MCV", "WBC"]
+    assert got[("RBC", "2025-03-14")]["loinc"] == "789-8"
+    assert got[("RBC", "2025-03-14")]["original_name"] == "Vörösvérsejtszám (A3)"
+    # the flag is the report's own; a range that disagrees is a note
+    assert got[("Glucose", "2025-03-14")]["flag"] == "H" and got[("RBC", "2025-03-14")]["flag"] == "L"
+    assert got[("MCV", "2025-03-14")]["flag"] == "" and got[("Glucose", "2024-01-02")]["flag"] == ""
+    assert "report flag none but value/range say L" in p.stdout
+    assert [m["name"] for m in markers(records)] == ["Glucose", "Glucose", "MCV", "RBC", "WBC"]
+    assert "unusual" not in p.stdout
 
 
 def test_merge_is_idempotent_and_replaces_by_source(records, tmp_path):
@@ -178,7 +184,7 @@ def test_merge_rejects_bad_rows_and_writes_nothing(records, tmp_path):
     ])
     p = run("records.py", "merge", records, rows, check=False)
     assert p.returncode == 1
-    for needle in ("decimal comma", "unknown analyte", "YYYY-MM-DD", "not a document", "flag '+'"):
+    for needle in ("decimal comma", "unknown blood analyte", "YYYY-MM-DD", "not a document", "flag '+'"):
         assert needle in p.stdout
     assert not (records / "markers.csv").exists()
 
@@ -262,13 +268,15 @@ def test_name_override_corrects_local_alias(records, tmp_path):
 
 
 def test_strict_bounds_flag_the_boundary(records, tmp_path):
-    run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+    p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "CRP", "value": "5", "unit": "mg/L", "ref_range": "<5"},
         {"original_name": "eGFR", "value": "90", "unit": "mL/min/1.73m2", "ref_range": ">90"},
         {"original_name": "Ferritin", "value": "20", "unit": "ug/l", "ref_range": "20-250"},
         {"original_name": "GGT", "value": "55", "unit": "U/l", "ref_range": "<=55"},
     ]))
-    assert {m["name"]: m["flag"] for m in markers(records)} == {"CRP": "H", "eGFR": "L", "Ferritin": "", "GGT": ""}
+    said = {line.split("(")[1].split(")")[0]: line.rsplit("say ", 1)[1].split(";")[0]
+            for line in p.stdout.splitlines() if "value/range say" in line}
+    assert said == {"CRP": "H", "eGFR": "L"}
 
 
 def test_method_dependent_analytes_get_no_guessed_loinc(records, tmp_path):
@@ -301,6 +309,62 @@ def test_report_flag_disagreeing_with_range_is_kept_and_noted(records, tmp_path)
     assert markers(records)[0]["flag"] == "L"
 
 
+def test_specimen_keeps_urine_and_blood_names_apart(records, tmp_path):
+    p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "Bilirubin", "value": "12", "unit": "umol/L"},
+        {"original_name": "Bilirubin", "specimen": "urine", "value": "Negatív", "ref_range": "Negatív"},
+        {"original_name": "Fehérvérsejt", "specimen": "urine", "value": "0", "unit": "/HPF", "ref_range": "< 4"},
+        {"original_name": "Fehérje", "specimen": "Urine", "value": "Negatív"},
+        {"original_name": "Vizelet albumin", "name": "Urine albumin", "specimen": "urine", "value": "8", "unit": "mg/L"},
+    ]))
+    got = {(m["name"], m["loinc"], m["ref_range"]) for m in markers(records)}
+    assert got == {("Bilirubin total", "14631-6", ""), ("Urine bilirubin", "1977-8", "Negatív"),
+                   ("Urine WBC", "105104-4", "< 4"), ("Urine protein", "2887-8", ""), ("Urine albumin", "", "")}
+    assert "unusual" not in p.stdout
+    assert (records / "aliases.csv").read_text().splitlines()[1:] == ["Vizelet albumin,Urine albumin"]
+
+    # a urine alias never names a blood row, and a name must fit its row's specimen
+    p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
+        {"original_name": "Vizelet albumin", "value": "40", "unit": "g/L", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "pH", "name": "pH", "specimen": "urine", "value": "6", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "pH", "name": "Urine pH", "value": "7.4", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Gomba", "specimen": "vizelet", "value": "0", "source": LETTER, "date": "2025-05-02"},
+    ]), check=False)
+    assert p.returncode == 1
+    assert "unknown blood analyte" in p.stdout
+    assert "start it with 'Urine'" in p.stdout and "set the row's specimen" in p.stdout
+    assert "specimen 'vizelet'" in p.stdout
+
+
+def test_bracketed_abbreviation_names_a_test_only_when_both_parts_agree(records, tmp_path):
+    run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "Kálium (K) (A)", "value": "4.1", "unit": "mmol/L"},
+        {"original_name": "Laktát-dehidrogenáz (LDH)", "value": "180", "unit": "U/L"},
+        {"original_name": "Monocita # (A)", "value": "0.4", "unit": "Giga/L"},
+        {"original_name": "Monocita % (A)", "value": "8.9", "unit": "%"},
+    ]))
+    assert {m["name"] for m in markers(records)} == {"Potassium", "LDH", "Monocytes", "Monocytes %"}
+    p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
+        {"original_name": "Bilirubin (direct)", "value": "4", "unit": "umol/L"}]), check=False)
+    assert p.returncode == 1 and "unknown blood analyte" in p.stdout
+
+
+def test_a_looked_up_loinc_is_reused_for_the_same_name_and_unit(records, tmp_path):
+    run("records.py", "merge", records, stage(tmp_path / "a.csv", [
+        {"original_name": "Apo A2", "name": "Apolipoprotein A2", "loinc": "1874-7", "value": "0.3", "unit": "g/L"},
+        {"original_name": "eGFR", "loinc": "98979-8", "value": "95", "unit": "mL/min/1.73m2"},
+    ]))
+    run("records.py", "merge", records, stage(tmp_path / "b.csv", [
+        {"original_name": "Apo A2", "value": "0.35", "unit": "g/l", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Apo A2", "value": "35", "unit": "mg/dL", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "eGFR", "value": "93", "unit": "mL/min/1.73m2", "source": LETTER, "date": "2025-05-02"},
+    ]))
+    got = {(m["name"], m["unit"], m["source"]): m["loinc"] for m in markers(records)}
+    assert got[("Apolipoprotein A2", "g/l", LETTER)] == "1874-7"
+    assert got[("Apolipoprotein A2", "mg/dL", LETTER)] == ""  # another unit may be another code
+    assert got[("eGFR", "mL/min/1.73m2", LETTER)] == ""  # the table leaves it empty on purpose
+
+
 # ---------------------------------------------------------------- index, table, check
 
 
@@ -310,6 +374,7 @@ def test_index_table_and_check(records, tmp_path):
     (records / "panels" / "2025-06-01-health-differential.md").write_text("# Panel\n")
     run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "Ferritin", "value": v, "unit": "ug/l", "ref_range": "20-250", "date": d}
+        | ({"flag": "L"} if v == "18" else {})
         for v, d in [("40", "2023-01-01"), ("31", "2024-01-01"), ("18", "2025-03-14")]
     ]))
     run("records.py", "index", records)
