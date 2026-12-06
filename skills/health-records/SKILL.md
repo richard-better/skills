@@ -56,18 +56,22 @@ folder is inside the records folder (`git mv` in a git repo), otherwise copy it.
 
 ```yaml
 ---
-date: 2025-03-14          # sample collection or visit date, not the print date
+date: 2025-03-14          # sample collection, visit or admission date, not the print date
 type: lab                 # lab | imaging | discharge | visit | pathology | procedure | prescription | vaccination | other
-provider: Example Lab     # as printed
-title: Chemistry and blood count   # English: it is the document's link text in index.md
-clinician: Dr. Jane Doe   # optional
+provider: 'Example Lab'   # as printed
+title: 'Chemistry and blood count'   # English: it is the document's link text in index.md
+clinician: 'Dr. Jane Doe' # optional: who signed the document, or ordered the tests if printed
 language: hu              # ISO 639-1 code of the original
 source: 2025-03-14_lab_example-lab.pdf
 sha256: <from extract.py>
 extraction: pdf           # pdf | text | vision | mixed: how the content was read
-summary: Fasting glucose high (6.4), ferritin low (18), mild microcytic anaemia.
+summary: 'Fasting glucose high (6.4), ferritin low (18), mild microcytic anaemia.'
 ---
 ```
+
+Single-quote the free-text values (`provider`, `title`, `clinician`, `summary`), doubling any `'`
+inside: an unquoted `: ` breaks the frontmatter. A discharge letter's date is the admission date;
+the body keeps every other date.
 
 The summary is one English line naming what a clinician would look at first, and any result
 still pending. The body is a **faithful** transcription:
@@ -75,22 +79,34 @@ still pending. The body is a **faithful** transcription:
 - Original language and wording. Every test, value, unit, flag, range, date, finding and
   conclusion, exactly as printed, typos, spacing and punctuation included. Lab tables become
   Markdown tables.
-- Add nothing of your own: no translations, remarks or notes on layout. Where the report prints a
-  line inside a table, such as a reference range change, end the table there, write the line,
-  and continue in a new table with the same header.
+- Add nothing of your own: no translations, remarks or notes on layout. A line the report prints
+  inside a table across its columns, such as an interpretation filling the range columns, stays a
+  row, with its name cell empty when the report prints none. A full-width line, such as a
+  reference range change, ends the table: write the line, and continue in a new table with the
+  same header.
 - Leave out page furniture: repeated headers and footers, barcodes, page numbers.
-- Replace national ID, insurance and passport numbers with `[ID]`. Keep the name and birth date.
-- Mark what you cannot read `[illegible]`.
+- Replace what identifies the person outside the document with `[ID]`: national ID (TAJ),
+  insurance, passport and hospital patient numbers (MRN). Replace access credentials with
+  `[credential]`: image or result share links and their tokens, passwords, portal PINs. Keep the
+  name, birth date and the document's own numbers (report, accession or log numbers).
+- Mark what you cannot read `[illegible]`. A value with any digit you cannot read is
+  `[illegible]` as a whole.
 
 Done when every PDF from step 2 has its document or a `FAIL` reason, and each document's
 frontmatter is complete.
 
 ## 4. Stage and merge the markers
 
-For every document with lab results, including results quoted in discharge letters, write one
-row per result to `<scratch>/rows.csv` with the columns `original_name, specimen, value, unit,
-ref_range, flag, date, source`. Add `name` for a test the analyte table does not know, or where
-its name is wrong for this report, such as a method-specific test or a D3-only vitamin D.
+For every document with results, including results quoted in discharge letters, write one row
+per result to `<scratch>/rows.csv` with the columns `original_name, specimen, value, unit,
+ref_range, flag, date, source, note`. Add `name` for a test the analyte table does not know, or
+where its name is wrong for this report, such as a method-specific test or a D3-only vitamin D.
+
+A result is a measured or derived value about the patient: a lab analyte, an index computed from
+them (HOMA-IR, Mentzer index), or a vital sign (weight, height, BMI, blood pressure as separate
+systolic and diastolic rows, heart rate). Sample quality indices (lipaemia, icterus, haemolysis),
+answers to questions (`K-vitamin antagonista: Nem`), interpretation rows, pending or not
+performed tests, and `[illegible]` values get no row.
 
 - Copy `original_name` as printed, accreditation marks such as `(A)` included; the merge ignores
   them when it matches names.
@@ -105,11 +121,18 @@ its name is wrong for this report, such as a method-specific test or a D3-only v
   merge keeps the report's flag and prints a note where the range disagrees.
 - A test still pending (`Folyamatban`, `in progress`) or not performed has no result: it stays in
   the document and gets no row.
-- Use the sample's collection date. A report with several draws gets one row per draw.
+- Use the sample's collection date. A report with several draws gets one row per draw. A result
+  with no printed draw date takes the document's date, with `note` saying so: `draw date not
+  printed; admission date`.
+- Copy a caveat the report prints for one result into `note`, as printed: `Tájékoztató adat
+  hemolízis miatt`.
+- Copy `unit` as printed, and leave it empty when none is printed. A differential printed as a
+  fraction (`0,327` for 32.7 %) takes unit `1`, which files it under the `%` name.
 - Name an unknown test with the canonical English name a clinician would search for, keeping a
   units-specific name like `Neutrophils %` apart from `Neutrophils`. Find its LOINC with
   [references/loinc.md](references/loinc.md) and pass it in `loinc`; later merges reuse it for
-  the same name and unit.
+  the same name and unit. A name you give is learned for its original name at that unit only,
+  and never when the analyte table already names the test.
 
 ```bash
 uv run <skill>/scripts/records.py merge <records> <scratch>/rows.csv
@@ -126,8 +149,8 @@ uv run <skill>/scripts/records.py index <records>
 uv run <skill>/scripts/records.py check <records>
 ```
 
-Done when `check` exits 0 and, for each document, `markers.csv` holds one row per result in its
-lab tables, pending tests excluded (`grep -c` the source path).
+Done when `check` exits 0 and, for each document, `markers.csv` holds one row per result as
+defined in step 4 (`grep -c` the source path).
 
 ## 6. Report
 
