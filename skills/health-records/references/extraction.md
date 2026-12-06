@@ -14,4 +14,7 @@ Each PDF gets a work folder with `page-NNN.txt` (the text layer), page images wh
 - `scan`: read the `.png` with your own vision. Set `extraction: vision`.
 - `text+image`: read both; the image may carry content the text layer lacks.
 
+Where the page image and the text layer disagree on letters, trust the text layer: a rendered page
+can drop accented letters such as ő and ű ("Kórel zmény" for "Kórelőzmény").
+
 Set `extraction: mixed` when a document's pages were read in more than one way.

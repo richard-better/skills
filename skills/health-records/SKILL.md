@@ -20,7 +20,7 @@ dependencies, and print their usage with `--help`.
   markers.csv     one row per lab result, written by records.py merge
   aliases.csv     this folder's original name -> canonical name pairs, grown by merges
   documents/
-    2025-03-14_lab_example-lab.pdf    copy of the original
+    2025-03-14_lab_example-lab.pdf    the original, moved or copied here
     2025-03-14_lab_example-lab.md     its transcription
   panels/         health-differential reports
 ```
@@ -50,7 +50,8 @@ read PDFs, or one comes back empty or truncated, follow
 
 ## 3. Transcribe each document
 
-Write `documents/<basename>.md` and copy the PDF beside it as `<basename>.pdf`. The basename is
+Write `documents/<basename>.md` and put the PDF beside it as `<basename>.pdf`: move it when the PDF
+folder is inside the records folder (`git mv` in a git repo), otherwise copy it. The basename is
 `YYYY-MM-DD_<type>_<provider-slug>`, with `-2`, `-3` when two share a name.
 
 ```yaml
@@ -58,7 +59,7 @@ Write `documents/<basename>.md` and copy the PDF beside it as `<basename>.pdf`. 
 date: 2025-03-14          # sample collection or visit date, not the print date
 type: lab                 # lab | imaging | discharge | visit | pathology | procedure | prescription | vaccination | other
 provider: Example Lab     # as printed
-title: Chemistry and blood count
+title: Chemistry and blood count   # English: it is the document's link text in index.md
 clinician: Dr. Jane Doe   # optional
 language: hu              # ISO 639-1 code of the original
 source: 2025-03-14_lab_example-lab.pdf
@@ -68,11 +69,15 @@ summary: Fasting glucose high (6.4), ferritin low (18), mild microcytic anaemia.
 ---
 ```
 
-The summary is one English line naming what a clinician would look at first. The body is a
-**faithful** transcription:
+The summary is one English line naming what a clinician would look at first, and any result
+still pending. The body is a **faithful** transcription:
 
 - Original language and wording. Every test, value, unit, flag, range, date, finding and
-  conclusion, exactly as printed, typos included. Lab tables become Markdown tables.
+  conclusion, exactly as printed, typos, spacing and punctuation included. Lab tables become
+  Markdown tables.
+- Add nothing of your own: no translations, remarks or notes on layout. Where the report prints a
+  line inside a table, such as a reference range change, end the table there, write the line,
+  and continue in a new table with the same header.
 - Leave out page furniture: repeated headers and footers, barcodes, page numbers.
 - Replace national ID, insurance and passport numbers with `[ID]`. Keep the name and birth date.
 - Mark what you cannot read `[illegible]`.
@@ -83,19 +88,28 @@ frontmatter is complete.
 ## 4. Stage and merge the markers
 
 For every document with lab results, including results quoted in discharge letters, write one
-row per result to `<scratch>/rows.csv` with the columns `original_name, value, unit, ref_range,
-flag, date, source`. Add `name` for a test the analyte table does not know, or where its name is
-wrong for this report, such as a method-specific test or a D3-only vitamin D.
+row per result to `<scratch>/rows.csv` with the columns `original_name, specimen, value, unit,
+ref_range, flag, date, source`. Add `name` for a test the analyte table does not know, or where
+its name is wrong for this report, such as a method-specific test or a D3-only vitamin D.
 
-- Write `value` and `ref_range` with decimal dots.
+- Copy `original_name` as printed, accreditation marks such as `(A)` included; the merge ignores
+  them when it matches names.
+- Set `specimen` for every result not from blood: `urine`, `stool`, `csf`, `saliva` or `semen`.
+  A urinalysis `pH` or `Fehérje` is then named only from urine tests, and its canonical name
+  starts with the specimen: `Urine protein`. Empty means blood.
+- Write `value` and `ref_range` with decimal dots. Copy a qualitative range (`Negatív`,
+  `normális`) as printed; leave it empty where the report prints a placeholder such as `----`.
 - Map the report's flags: `+`, `↑`, `H` to `H`; `-`, `↓`, `L` to `L`; `*` to `A`; critical to
   `HH` or `LL`. A qualitative result (`positive`, `negatív`, `++`) is the `value`; flag it `A`
-  only when the report marks it abnormal. Leave the flag empty when the report prints none.
+  only when the report marks it abnormal. Leave the flag empty when the report prints none: the
+  merge keeps the report's flag and prints a note where the range disagrees.
+- A test still pending (`Folyamatban`, `in progress`) or not performed has no result: it stays in
+  the document and gets no row.
 - Use the sample's collection date. A report with several draws gets one row per draw.
-- Blood is the default specimen. Prefix any other: `Urine protein`.
 - Name an unknown test with the canonical English name a clinician would search for, keeping a
   units-specific name like `Neutrophils %` apart from `Neutrophils`. Find its LOINC with
-  [references/loinc.md](references/loinc.md).
+  [references/loinc.md](references/loinc.md) and pass it in `loinc`; later merges reuse it for
+  the same name and unit.
 
 ```bash
 uv run <skill>/scripts/records.py merge <records> <scratch>/rows.csv
@@ -112,8 +126,8 @@ uv run <skill>/scripts/records.py index <records>
 uv run <skill>/scripts/records.py check <records>
 ```
 
-Done when `check` exits 0 and, for each document, its lab tables and `markers.csv` hold the same
-number of results (`grep -c` the source path).
+Done when `check` exits 0 and, for each document, `markers.csv` holds one row per result in its
+lab tables, pending tests excluded (`grep -c` the source path).
 
 ## 6. Report
 
