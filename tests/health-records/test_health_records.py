@@ -422,6 +422,7 @@ def test_check_warns_on_mixed_or_missing_units_and_accepts_marked_missing_codes(
     run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "Hemoglobin", "value": "14.1", "unit": "g/dL"},
         {"original_name": "Hemoglobin", "value": "141", "unit": "g/L", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Hemoglobin", "value": "139", "unit": "g/l", "date": "2024-01-02"},
         {"original_name": "eGFR", "value": "95", "unit": "(ml/perc)/1,73 m2"},
         {"original_name": "eGFR", "value": "93", "unit": "mL/min/1.73m2", "source": LETTER, "date": "2025-05-02"},
         {"original_name": "Ferritin", "value": "40", "unit": "ug/l"},
@@ -432,6 +433,7 @@ def test_check_warns_on_mixed_or_missing_units_and_accepts_marked_missing_codes(
     rbc = [m for m in markers(records) if m["name"] == "Urine RBC"][0]
     assert rbc["loinc"] == "105107-7" and rbc["unit"] == "/ltr(H)"
     out = run("records.py", "check", records).stdout
+    assert [line.count(",") for line in out.splitlines() if "Hemoglobin" in line] == [1]  # one spelling per unit
     assert "Hemoglobin: results in 2 units" in out and "Ferritin: 1 of 2 results have no unit" in out
     assert "eGFR" not in out and "no LOINC" not in out
 

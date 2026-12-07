@@ -479,7 +479,7 @@ def problems(records: Path) -> tuple[list[str], list[str]]:
     for analyte, rows in history(records).items():
         units = {unit_key(r["unit"]) for r in rows if r["unit"]}
         if len(units) > 1:
-            shown = sorted({r["unit"] for r in rows if r["unit"]})
+            shown = sorted({unit_key(r["unit"]): r["unit"] for r in rows if r["unit"]}.values())
             warnings.append(f"{analyte}: results in {len(units)} units ({', '.join(shown)}); compare with care")
         unitless = sum(not r["unit"] for r in rows)
         if units and unitless:
