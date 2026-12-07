@@ -278,16 +278,25 @@ def test_name_override_corrects_local_alias(records, tmp_path):
     assert {m["name"] for m in markers(records)} == {"hs-CRP"}
 
 
-def test_strict_bounds_flag_the_boundary(records, tmp_path):
+def test_the_report_flag_is_kept_and_a_disagreeing_range_noted(records, tmp_path):
     p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "CRP", "value": "5", "unit": "mg/L", "ref_range": "<5"},
         {"original_name": "eGFR", "value": "90", "unit": "mL/min/1.73m2", "ref_range": ">90"},
         {"original_name": "Ferritin", "value": "20", "unit": "ug/l", "ref_range": "20-250"},
         {"original_name": "GGT", "value": "55", "unit": "U/l", "ref_range": "<=55"},
+        {"original_name": "Gamma-GT", "value": "60", "unit": "U/L", "ref_range": "- 50"},
+        {"original_name": "HDL koleszterin", "value": "0.9", "unit": "mmol/L", "ref_range": "1.04 -"},
+        {"original_name": "Hemoglobin", "value": "150", "unit": "g/l", "ref_range": "140-175", "flag": "L"},
+        {"original_name": "C-reaktív protein", "value": "80", "unit": "mg/L", "ref_range": "20-250", "flag": "HH"},
+        {"original_name": "Ferritin", "value": "80", "unit": "ug/L", "ref_range": "20-250", "flag": "A", "source": LETTER},
     ]))
-    said = {line.split("(")[1].split(")")[0]: line.rsplit("say ", 1)[1].split(";")[0]
+    said = {line.split("(")[1].split(")")[0]: line.split("report flag ")[1].split(";")[0]
             for line in p.stdout.splitlines() if "value/range say" in line}
-    assert said == {"CRP": "H", "eGFR": "L"}
+    assert said == {"CRP": "none but value/range say H", "eGFR": "none but value/range say L",
+                    "Gamma-GT": "none but value/range say H", "HDL koleszterin": "none but value/range say L",
+                    "Hemoglobin": "L but value/range say none", "C-reaktív protein": "HH but value/range say none",
+                    "Ferritin": "A but value/range say none"}
+    assert [m["flag"] for m in markers(records) if m["name"] == "Hemoglobin"] == ["L"]
 
 
 def test_method_dependent_analytes_get_no_guessed_loinc(records, tmp_path):
@@ -310,14 +319,6 @@ def test_mixed_units_and_ranges_stay_attached_to_each_value(records, tmp_path):
     assert "| Creatinine | 88 | µmol/l | 59-104 | 2025-03-14 | 1.0 mg/dL (2024-01-01) |" in (records / "index.md").read_text()
     table = run("records.py", "table", records).stdout
     assert "1.0 mg/dL (2024-01-01, ref 0.7-1.2); 88 µmol/l (2025-03-14, ref 59-104)" in table
-
-
-def test_report_flag_disagreeing_with_range_is_kept_and_noted(records, tmp_path):
-    p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
-        {"original_name": "Hemoglobin", "value": "150", "unit": "g/l", "ref_range": "140-175", "flag": "L"},
-    ]))
-    assert "kept the report's" in p.stdout
-    assert markers(records)[0]["flag"] == "L"
 
 
 def test_specimen_keeps_urine_and_blood_names_apart(records, tmp_path):
@@ -405,18 +406,6 @@ def test_one_label_for_two_results_is_not_learned(records, tmp_path):
         ("Systolic blood pressure", "8480-6"), ("Diastolic blood pressure", "8462-4")}
     assert "not learned" in p.stdout and "unusual" not in p.stdout and "alias" not in p.stdout
     assert not (records / "aliases.csv").exists()
-
-
-def test_open_dash_ranges_and_undirected_flags(records, tmp_path):
-    p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
-        {"original_name": "GGT", "value": "60", "unit": "U/L", "ref_range": "- 50"},
-        {"original_name": "HDL koleszterin", "value": "0.9", "unit": "mmol/L", "ref_range": "1.04 -"},
-        {"original_name": "Ferritin", "value": "80", "unit": "ug/L", "ref_range": "20-250", "flag": "A"},
-    ]))
-    assert "(GGT): report flag none but value/range say H" in p.stdout
-    assert "(HDL koleszterin): report flag none but value/range say L" in p.stdout
-    assert "(Ferritin): report flag A; value/range say inside the range" in p.stdout
-    assert {m["name"]: m["flag"] for m in markers(records)}["Ferritin"] == "A"
 
 
 def test_check_accepts_scaled_units_and_marked_missing_codes(records, tmp_path):

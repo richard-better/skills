@@ -334,10 +334,8 @@ def validate(row: dict, n: int, records: Path, names: Names,
 
     loinc = row.get("loinc") or names.loinc_for(name, unit)
     calc = computed_flag(row["value"], row.get("ref_range", ""))
-    if calc is not None and flag in ("H", "L", "") and flag != calc:
+    if calc is not None and flag[:1] != calc:  # HH is H; A names no side, so the note gives it
         notes.append(f"{where}: report flag {flag or 'none'} but value/range say {calc or 'none'}; kept the report's")
-    elif calc is not None and flag == "A":
-        notes.append(f"{where}: report flag A; value/range say {calc or 'inside the range'}")
     out = dict(row, name=name, loinc=loinc, unit=unit, flag=flag, source=source)
     return out, errors, notes
 
