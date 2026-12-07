@@ -358,9 +358,8 @@ def test_bracketed_abbreviation_names_a_test_only_when_both_parts_agree(records,
         {"original_name": "Laktát-dehidrogenáz (LDH)", "value": "180", "unit": "U/L"},
         {"original_name": "Monocita # (A)", "value": "0.4", "unit": "Giga/L"},
         {"original_name": "Monocita % (A)", "value": "8.9", "unit": "%"},
-        {"original_name": "Cink (Zn) - szérum", "value": "14", "unit": "umol/L"},
     ]))
-    assert {m["name"] for m in markers(records)} == {"Potassium", "LDH", "Monocytes", "Monocytes %", "Zinc"}
+    assert {m["name"] for m in markers(records)} == {"Potassium", "LDH", "Monocytes", "Monocytes %"}
     p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
         {"original_name": "Bilirubin (direct)", "value": "4", "unit": "umol/L"}]), check=False)
     assert p.returncode == 1 and "unknown blood analyte" in p.stdout

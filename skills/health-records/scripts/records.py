@@ -44,7 +44,6 @@ COMMA_DECIMAL = re.compile(r"\d,\d")
 SPECIMENS = {"blood": "", "urine": "Urine", "stool": "Stool", "csf": "CSF", "saliva": "Saliva",
              "semen": "Semen"}
 ACCREDITATION = re.compile(r"\s+\(A\d*\)$")  # SYNLAB's "Ferritin (A)": accredited test
-BLOOD_SAMPLE = re.compile(r" (szerum|plazma|serum|plasma)$")  # after name_key: no accents or hyphens
 RANGE = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)$")
 UPTO = re.compile(r"^[-–]\s*(\d+(?:\.\d+)?)$")    # "- 50": at most 50
 FROM = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]$")  # "1.04 -": at least 1.04
@@ -194,12 +193,9 @@ class Names:
         return name
 
     def lookup(self, specimen: str, key: str) -> str | None:
-        """The name for a key, or for "Kálium (K)" the name both its parts agree on. A blood
-        name may end in its sample type: "Cink (Zn) - szérum"."""
+        """The name for a key, or for "Kálium (K)" the name both its parts agree on."""
         if name := self.alias.get((specimen, key)):
             return name
-        if specimen == "blood" and (m := BLOOD_SAMPLE.search(key)):
-            return self.lookup(specimen, key[:m.start()])
         if m := re.fullmatch(r"(.+?)\s*\(([^()]+)\)", key):
             outer, inner = (self.alias.get((specimen, part)) for part in m.groups())
             if outer and outer == inner:
