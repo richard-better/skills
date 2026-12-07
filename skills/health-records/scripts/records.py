@@ -16,20 +16,6 @@ Usage: uv run records.py <command> <records-dir> [options]
                                context.md and panels/.
   table <records> [--name S]   Print every analyte's full history, oldest first, as Markdown.
   check <records>              Report problems; exits 1 on errors, 0 on warnings only.
-
-Staged rows (rows.csv) need columns original_name, value, date, source, and may carry name,
-specimen, loinc, unit, ref_range, flag, note. `source` is the document's path inside the records folder,
-such as documents/2025-03-14_lab_example-lab.md. `specimen` is blood when empty, or one of urine,
-stool, csf, saliva, semen; a non-blood result's canonical name starts with its specimen (Urine pH).
-Rows without `name` are named from the bundled references/analytes.csv and the folder's own
-aliases.csv, matching only names of the row's specimen. A row whose `name` is new for its
-original name and unit adds that pair to aliases.csv, so later runs name it the same way at the
-same unit; a `name` that differs from an aliases.csv entry corrects that entry. A name the
-analyte table knows is never learned as an alias for another name. A row without `loinc` gets the code the
-analyte table, or an earlier row of the same name and unit, gives; `-` marks a test looked up with
-no fitting code. The flag is the report's own;
-a range that disagrees with it is printed as a note. markers.csv keeps every row each document
-holds; `index` and `table` count a result several documents report once.
 """
 
 import argparse
@@ -592,7 +578,7 @@ def index(records: Path) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("merge")
     m.add_argument("records", type=Path)
