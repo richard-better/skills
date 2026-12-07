@@ -170,12 +170,26 @@ FVC % predicted,19872-1,%,fvc % pred|fvc %pred|fvc % ref
 FEV1/FVC,19926-5,%|1,fev1/fvc pre|tiffeneau index
 FEV1/FVC post-bronchodilator,69970-2,%|1,fev1/fvc post
 PEF,33452-4,L/s|L/min,peak expiratory flow|peak flow|csúcsáramlás
+FEV0.5,20148-3,L,fev 0.5
+FEF25-75,19927-3,L/s,mmef|mef25-75|fef 25-75
+FEF25,65821-1,L/s,mef75
+FEF50,65822-9,L/s,mef50
+FEF75,65823-7,L/s,mef25
+PIF,60948-7,L/s,peak inspiratory flow
 BMD lumbar spine,24966-4,g/cm2,bmd l1-l4|lumbar spine bmd|ágyéki gerinc bmd
 T-score lumbar spine,38267-1,,t-score l1-l4|lumbar spine t-score
 Z-score lumbar spine,85394-5,,z-score l1-l4|lumbar spine z-score
 BMD total hip,38261-4,g/cm2,total hip bmd
 T-score total hip,38264-8,,total hip t-score
 Z-score total hip,80933-5,,total hip z-score
+BMD total hip left,46278-8,g/cm2,
+BMD total hip right,46279-6,g/cm2,
+T-score total hip left,80946-7,,
+T-score total hip right,80945-9,,
+Z-score total hip left,80938-4,,
+Z-score total hip right,80937-6,,
+Body fat %,41982-0,%,body fat percentage|percent body fat
+Visceral fat area,73707-2,cm2,visceral adipose tissue area|vat area
 BMD femoral neck,,g/cm2,femoral neck bmd|combnyak bmd
 T-score femoral neck,,,femoral neck t-score
 Z-score femoral neck,,,femoral neck z-score
