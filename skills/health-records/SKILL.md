@@ -80,10 +80,10 @@ them, a vital sign, or a measurement from a function test or scan
 ([references/measurements.md](references/measurements.md)). Predicted or reference values,
 sample quality indices, prose findings, answers to questions and pending tests are not results.
 
-For every document with results, including results quoted in letters, write one row per result
-to `<scratch>/rows.csv` with the columns `original_name, name, specimen, loinc, value, unit,
-ref_range, flag, date, source, note`. A merge replaces all of a document's rows, so stage every
-result of a document each time. Copy everything as printed, except:
+Stage each result from the document that measured it; a letter's quote of a report already in
+the folder gets no row. Write one row per result to `<scratch>/rows.csv` with the columns
+`original_name, name, specimen, loinc, value, unit, ref_range, flag, date, source, note`. A merge
+replaces a document's rows, so stage all of them each time. Copy everything as printed, except:
 
 - `original_name`: the label that names the result on its own, since later documents get named
   by it. Where a table's row means something only with its section or column, include them
@@ -91,7 +91,7 @@ result of a document each time. Copy everything as printed, except:
 - `name`: leave it empty and the merge names the row from the analyte table and the folder's
   aliases. Give the canonical English name a clinician would search for when the merge does not
   know the test, or when the printed label is wrong for this result: a label printed over two
-  values (blood pressure `115 / 78`) is two rows with two names. Keep `X` and `X %` apart.
+  values (blood pressure `115 / 78`) is two rows, both with that label. Keep `X` and `X %` apart.
 - `loinc`: for a name the merge has no code for, see [references/loinc.md](references/loinc.md).
 - `specimen`: `urine`, `stool`, `csf`, `saliva` or `semen` for a result not from blood, whose
   name then starts with it (`Urine protein`). Empty for blood and for no specimen at all.
