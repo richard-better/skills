@@ -47,7 +47,7 @@ Push a measured number toward a target, keeping only real wins<br>Say <em>"hill 
 
 <table>
 <tr>
-<td width="34%" valign="top" rowspan="3">
+<td width="34%" valign="top" rowspan="5">
 <code>03</code>
 <h3>Build front ends</h3>
 Design, score and catalog your app's components and screens.
@@ -71,6 +71,14 @@ Photograph every screen of your app, map how they link, and re-shoot only what m
 <a href="./skills/compound-components/"><strong><code>compound-components</code></strong></a><br>
 Design a React component's API as props, slots or compound parts, and build compound parts that share state and stay type-safe<br>Say <em>"make this a compound component"</em>
 </td>
+</tr>
+<tr></tr>
+<tr>
+<td width="33%" valign="top">
+<a href="./skills/ui-smells/"><strong><code>ui-smells</code></strong></a><br>
+Find and cut the eyebrows, glow, fake badges and marketing copy models add to UIs, adapted from <a href="https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb">birep's gist</a><br>Say <em>"de-slop this screen"</em>
+</td>
+<td width="33%"></td>
 </tr>
 </table>
 
@@ -135,6 +143,7 @@ Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App 
 | ui-climb | ⭐ Recommended | 🌐 Two or more | `hill-climb`, `ui-judge` | Playwright for web, simulator tooling for native |
 | screen-atlas | Not used | One | - | Bun, or Node 22.18 or later; `git`, ImageMagick, and Playwright in the app's repository; for native apps, simulator tooling |
 | compound-components | Not used | One | - | Any |
+| ui-smells | Not used | One | - | Any |
 | diagram-rebuild | ⭐ Recommended | One | [`diagram-design`](https://github.com/cathrynlavery/diagram-design) from cathrynlavery/diagram-design, for its `dd` track | `node`, `npm` and `python3`; its setup installs Playwright with Chromium, Excalidraw, React and esbuild into `~/.cache/diagram-rebuild` |
 | health-records | Not used | One that reads PDFs, or at least images | - | [`uv`](https://docs.astral.sh/uv/) |
 | health-differential | ⭐ Recommended | 🌐 Three | `health-records`, `council` | [`uv`](https://docs.astral.sh/uv/) |
@@ -169,6 +178,7 @@ skills:
   ui-climb: richard-better/skills
   screen-atlas: richard-better/skills
   compound-components: richard-better/skills
+  ui-smells: richard-better/skills
   diagram-rebuild: richard-better/skills
   health-records: richard-better/skills
   health-differential: richard-better/skills
@@ -205,6 +215,7 @@ npx skills add richard-better/skills --skill ui-judge
 npx skills add richard-better/skills --skill ui-climb
 npx skills add richard-better/skills --skill screen-atlas
 npx skills add richard-better/skills --skill compound-components
+npx skills add richard-better/skills --skill ui-smells
 npx skills add richard-better/skills --skill diagram-rebuild
 npx skills add richard-better/skills --skill health-records
 npx skills add richard-better/skills --skill health-differential
