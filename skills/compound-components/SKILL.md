@@ -53,20 +53,32 @@ function useCollapsible() {
   return context
 }
 
-export type RootProps = React.ComponentProps<'div'> & {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+function useControllableState<T>(value: T | undefined, defaultValue: T, onChange?: (value: T) => void) {
+  const [uncontrolled, setUncontrolled] = React.useState(defaultValue)
+  const controlled = value !== undefined
+  const setValue = React.useCallback(
+    (next: T) => {
+      if (!controlled) setUncontrolled(next)
+      onChange?.(next)
+    },
+    [controlled, onChange],
+  )
+  return [controlled ? value : uncontrolled, setValue] as const
 }
 
-export function Root({ open, onOpenChange, ...props }: RootProps) {
+export type RootProps = React.ComponentProps<'div'> & {
+  open?: boolean
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+}
+
+export function Root({ open: openProp, defaultOpen = false, onOpenChange, ...props }: RootProps) {
+  const [open, setOpen] = useControllableState(openProp, defaultOpen, onOpenChange)
   const contentId = React.useId()
-  const value = React.useMemo(
-    () => ({ open, setOpen: onOpenChange, contentId }),
-    [open, onOpenChange, contentId],
-  )
+  const value = React.useMemo(() => ({ open, setOpen, contentId }), [open, setOpen, contentId])
   return (
     <CollapsibleContext.Provider value={value}>
-      <div {...props} />
+      <div data-slot="collapsible" data-state={open ? 'open' : 'closed'} {...props} />
     </CollapsibleContext.Provider>
   )
 }
@@ -76,6 +88,8 @@ export function Trigger({ onClick, ...props }: React.ComponentProps<'button'>) {
   return (
     <button
       type="button"
+      data-slot="collapsible-trigger"
+      data-state={open ? 'open' : 'closed'}
       aria-expanded={open}
       aria-controls={contentId}
       onClick={(event) => {
@@ -89,15 +103,15 @@ export function Trigger({ onClick, ...props }: React.ComponentProps<'button'>) {
 
 export function Content(props: React.ComponentProps<'div'>) {
   const { open, contentId } = useCollapsible()
-  return open ? <div id={contentId} {...props} /> : null
+  return open ? <div id={contentId} data-slot="collapsible-content" data-state="open" {...props} /> : null
 }
 ```
 
 ```tsx
 import * as Collapsible from './collapsible'
 
-<Collapsible.Root open={open} onOpenChange={setOpen}>
-  <Collapsible.Trigger>Details</Collapsible.Trigger>
+<Collapsible.Root defaultOpen>
+  <Collapsible.Trigger className="data-[state=open]:font-bold">Details</Collapsible.Trigger>
   <Collapsible.Content>Shown when open</Collapsible.Content>
 </Collapsible.Root>
 ```
@@ -111,6 +125,13 @@ Rules, each visible in the template:
   that hides the mistake.
 - **Memoized value.** The Root passes a `useMemo` value so parts re-render only when state
   changes.
+- **Controlled or uncontrolled.** The Root takes the triple `open`, `defaultOpen`, `onOpenChange`
+  (or `value`, `defaultValue`, `onValueChange`) and owns the state only when the controlled prop
+  is absent. Reuse the repo's `useControllableState` when it has one, such as Radix's.
+- **Data attributes.** Each part sets `data-slot="<component>-<part>"` so it can be targeted, and
+  `data-state` (`open`/`closed`, `active`/`inactive`, `checked`/`unchecked`) so consumers style
+  states with selectors like `data-[state=open]:`. State-specific class props such as
+  `openClassName` are what this replaces.
 - **Native props.** Each part takes `React.ComponentProps<'element'>` and spreads the rest onto
   its element, so `className`, `aria-*`, `ref` and handlers work without new props (on React 18,
   wrap the part in `forwardRef` for `ref`). A part composes the handlers it sets: call the
@@ -135,6 +156,8 @@ Done when every part passes all of these:
 - It reads shared state only through the guarded hook, and rendering it outside the Root throws
   a message naming the Root.
 - It accepts its element's native props and forwards them, `className` and `ref` included.
+- It carries `data-slot`, and `data-state` when it has a visual state.
+- The Root works both with and without its controlled prop.
 - It works when wrapped in an extra `<div>` inside the Root.
 - Its ARIA attributes and keyboard behavior come from the part, not the call site.
 - A typed value, if any, is checked at every item: a wrong literal on one item is a type error.
