@@ -234,6 +234,11 @@ def test_merge_keeps_every_document_row_and_trends_count_repeats_once(records, t
 def test_clear_empties_a_document(records, tmp_path):
     run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "CRP", "value": "2", "unit": "mg/L"}]))
+    # a mistyped path or column header must not wipe or drop anything
+    (tmp_path / "typo.csv").write_text(f"original_name,value,date,source,notes\nCRP,3,2025-03-14,{LAB},x\n")
+    for bad, needle in ((tmp_path / "missing.csv", "no such file"), (tmp_path / "typo.csv", "['notes']")):
+        p = run("records.py", "merge", records, bad, "--clear", LAB, check=False)
+        assert p.returncode == 1 and needle in p.stdout and len(markers(records)) == 1
     run("records.py", "merge", records, stage(tmp_path / "empty.csv", []), "--clear", f"./{LAB}")
     assert markers(records) == []
 

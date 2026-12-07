@@ -139,7 +139,7 @@ def read_csv(path: Path) -> list[dict]:
     if not path.exists():
         return []
     with path.open(newline="", encoding="utf-8") as f:
-        return [{k: (v or "").strip() for k, v in row.items()} for row in csv.DictReader(f)]
+        return [{k: str(v or "").strip() for k, v in row.items()} for row in csv.DictReader(f)]
 
 
 def write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
@@ -352,7 +352,11 @@ def merge(records: Path, staged: Path, clear: list[str]) -> int:
             cleared.add(c)
         else:
             errors.append(f"--clear {src}: not a document in {records}/documents")
-    staged_rows = read_csv(staged)
+    staged_rows = read_csv(staged) if staged.is_file() else []
+    if not staged.is_file():
+        errors.append(f"{staged}: no such file")
+    elif unknown := {str(k) for r in staged_rows for k in r} - set(COLUMNS) - {"specimen"}:
+        errors.append(f"unknown columns {sorted(unknown)} ('None' is a row with an unquoted comma)")
     shared = shared_labels(staged_rows)
     for n, row in enumerate(staged_rows, start=2):
         out, e, m = validate(row, n, records, names, shared)
