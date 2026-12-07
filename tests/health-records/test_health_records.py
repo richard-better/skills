@@ -185,10 +185,11 @@ def test_merge_rejects_bad_rows_and_writes_nothing(records, tmp_path):
         {"original_name": "CRP", "value": "2", "date": "14.03.2025"},
         {"original_name": "CRP", "value": "2", "source": "documents/missing.md"},
         {"original_name": "CRP", "value": "2", "flag": "+"},
+        {"original_name": "QRS", "name": "QRS duration", "loinc": "8633-2", "value": "96", "unit": "ms"},
     ])
     p = run("records.py", "merge", records, rows, check=False)
     assert p.returncode == 1
-    for needle in ("decimal comma", "unknown blood analyte", "YYYY-MM-DD", "not a document", "flag '+'"):
+    for needle in ("decimal comma", "unknown blood analyte", "YYYY-MM-DD", "not a document", "flag '+'", "check digit"):
         assert needle in p.stdout
     assert not (records / "markers.csv").exists()
 
@@ -212,20 +213,23 @@ def test_merge_keeps_every_document_row_and_trends_count_repeats_once(records, t
         {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-03"},
         {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-03"},
         {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-04"},
+        {"original_name": "Fehérje", "specimen": "urine", "value": "negatív", "date": "2025-05-03"},
     ]))
     p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
         {"original_name": "CRP", "value": "86", "unit": "mg/l", "date": "2025-05-02", "source": LETTER},
         {"original_name": "WBC", "value": "13.8", "unit": "x10^9/L", "date": "2025-05-02", "source": LETTER},
         {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-03", "source": LETTER},
         {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-04", "flag": "H", "source": LETTER},
+        {"original_name": "Fehérje", "specimen": "urine", "value": "Negatív", "date": "2025-05-03", "source": LETTER},
     ]))
     assert "more than one document" in p.stdout and "different values" in p.stdout
-    assert len(markers(records)) == 9
+    assert len(markers(records)) == 11
+    assert run("records.py", "table", records, "--name", "urine").stdout.count("2025-05-03") == 1  # case is not a difference
     table = run("records.py", "table", records, "--name", "crp").stdout
     # two draws in one report both stay, and a copy that differs in its flag is not a repeat
     assert table.count("86") == 1 and table.count("40 (2025-05-03)") == 2 and "40 H (2025-05-04)" in table
     run("records.py", "index", records)
-    assert "| 4 (1 flagged) |" in (records / "index.md").read_text()  # the letter's own rows
+    assert "| 5 (1 flagged) |" in (records / "index.md").read_text()  # the letter's own rows
 
     # correcting the lab report must not lose the letter's copy of the value
     run("records.py", "merge", records, stage(tmp_path / "c.csv", [
@@ -369,12 +373,12 @@ def test_a_looked_up_loinc_is_reused_for_the_same_name_and_unit(records, tmp_pat
     assert got[("Apolipoprotein A2", "mg/dL", LETTER)] == ""  # another unit may be another code
     assert got[("eGFR", "mL/min/1.73m2", LETTER)] == ""  # the table leaves it empty on purpose
     # a code found later replaces an earlier "-" (looked up, none fit)
-    for src, loinc in ((LAB, "-"), (LETTER, "6025-8")):
+    for src, loinc in ((LAB, "-"), (LETTER, "15283-5")):
         run("records.py", "merge", records, stage(tmp_path / "c.csv", [
             {"original_name": "Nyírfa", "name": "Birch pollen IgE", "loinc": loinc, "value": "0.2", "unit": "kU/L", "source": src}]))
     run("records.py", "merge", records, stage(tmp_path / "d.csv", [
         {"original_name": "Nyírfa", "value": "0.3", "unit": "kU/L", "source": LAB}]))
-    assert [m["loinc"] for m in markers(records) if m["source"] == LAB] == ["6025-8"]
+    assert [m["loinc"] for m in markers(records) if m["source"] == LAB] == ["15283-5"]
 
 
 def test_the_unit_picks_count_percent_or_fraction_and_scopes_learned_aliases(records, tmp_path):
@@ -430,13 +434,18 @@ def test_check_warns_on_mixed_or_missing_units_and_accepts_marked_missing_codes(
         {"original_name": "Ferritin", "value": "41", "source": LETTER, "date": "2025-05-02"},
         {"original_name": "Vörösvértest", "specimen": "urine", "value": "1", "unit": "/ltr(H)"},
         {"original_name": "Nyírfa pollen", "name": "Birch pollen IgE", "loinc": "-", "value": "<0.1", "unit": "kU/L"},
+        {"original_name": "Pulzus", "name": "Heart rate", "value": "72", "unit": "bpm"},
+        {"original_name": "Pulzus", "name": "Heart rate", "value": "70", "unit": "/min", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Apo A2", "name": "Apolipoprotein A2", "loinc": "1874-7", "value": "0.3", "unit": "g/L"},
+        {"original_name": "Apo A2", "name": "Apolipoprotein A2", "loinc": "1869-7", "value": "0.3", "unit": "g/L", "source": LETTER, "date": "2025-05-02"},
     ]))
     rbc = [m for m in markers(records) if m["name"] == "Urine RBC"][0]
     assert rbc["loinc"] == "105107-7" and rbc["unit"] == "/ltr(H)"
     out = run("records.py", "check", records).stdout
     assert [line.count(",") for line in out.splitlines() if "Hemoglobin" in line] == [1]  # one spelling per unit
     assert "Hemoglobin: results in 2 units" in out and "Ferritin: 1 of 2 results have no unit" in out
-    assert "eGFR" not in out and "no LOINC" not in out
+    assert "eGFR" not in out and "Heart rate" not in out and "no LOINC" not in out
+    assert "Apolipoprotein A2: one unit has several LOINC codes (1869-7, 1874-7)" in out
 
 
 def test_index_lists_one_unflagged_result_compactly(records, tmp_path):
@@ -469,12 +478,12 @@ def test_check_names_the_yaml_error_line(records):
 def test_the_analyte_table_has_no_dead_or_clashing_entries():
     import sys
     sys.path.insert(0, str(SCRIPTS))
-    from records import ANALYTES, name_key, specimen_of, unit_key
+    from records import ANALYTES, loinc_ok, name_key, specimen_of, unit_key
     claims = {}
     for r in csv.DictReader(ANALYTES.open(encoding="utf-8")):
         keys = [name_key(r["name"])] + [name_key(a) for a in r["aliases"].split("|") if a]
         units = [unit_key(u) for u in r["units"].split("|")]
-        assert len(keys) == len(set(keys)) and len(units) == len(set(units)), r["name"]
+        assert len(keys) == len(set(keys)) and len(units) == len(set(units)) and loinc_ok(r["loinc"]), r["name"]
         for k in keys:
             assert claims.setdefault((specimen_of(r["name"]), k), r["name"]) == r["name"], k
 

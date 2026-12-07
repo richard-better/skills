@@ -75,7 +75,7 @@ def specimen_of(name: str) -> str:
 SAME_UNIT = {
     "G/L": "10^9/L", "10^3/uL": "10^9/L", "10^3/mm3": "10^9/L", "K/uL": "10^9/L",
     "T/L": "10^12/L", "10^6/uL": "10^12/L", "M/uL": "10^12/L",
-    "Hgmm": "mmHg", "/ltrH": "/HPF", "/ltrL": "/LPF", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "mU/L": "mIU/L", "IU/L": "U/L", "percent": "%",
+    "Hgmm": "mmHg", "/ltrH": "/HPF", "/ltrL": "/LPF", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "mU/L": "mIU/L", "IU/L": "U/L", "percent": "%", "bpm": "/min",
 }
 SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
@@ -129,6 +129,14 @@ def computed_flag(value: str, ref: str) -> str | None:
     return ""
 
 
+def loinc_ok(code: str) -> bool:
+    """"" and "-" (looked up, none fits), or a LOINC code whose last digit checks the rest (mod 10)."""
+    if not (m := re.fullmatch(r"(\d{1,7})-(\d)", code)):
+        return code in ("", "-")
+    total = sum(sum(divmod(int(d) * 2, 10)) if i % 2 == 0 else int(d) for i, d in enumerate(m.group(1)[::-1]))
+    return (10 - total % 10) % 10 == int(m.group(2))
+
+
 # ---------------------------------------------------------------- loading
 
 
@@ -141,10 +149,9 @@ def read_csv(path: Path) -> list[dict]:
 
 def write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
     buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=columns, lineterminator="\n")
+    w = csv.DictWriter(buf, fieldnames=columns, lineterminator="\n", extrasaction="ignore")
     w.writeheader()
-    for r in rows:
-        w.writerow({c: r.get(c, "") for c in columns})
+    w.writerows(rows)
     path.write_text(buf.getvalue(), encoding="utf-8")
 
 
@@ -201,9 +208,6 @@ class Names:
             if outer and outer == inner:
                 return outer
         return None
-
-    def is_local(self, original: str, unit: str, specimen: str) -> bool:
-        return (specimen, name_key(original), unit_key(unit)) in self.local
 
     def learn(self, original: str, unit: str, name: str) -> None:
         key = (specimen_of(name), name_key(original), unit_key(unit))
@@ -319,11 +323,13 @@ def validate(row: dict, n: int, records: Path, names: Names,
     elif not known:
         names.learn(row["original_name"], unit, name)
         notes.append(f"alias added: {row['original_name']!r} at unit {unit!r} -> {name}")
-    elif known != name and names.is_local(row["original_name"], unit, specimen):
+    elif known != name and label_key(row) in names.local:
         names.learn(row["original_name"], unit, name)
         notes.append(f"alias changed: {row['original_name']!r} at unit {unit!r} -> {name} (was {known})")
     elif known != name:
         notes.append(f"{where}: named {name} for this row; the analyte table says {known}")
+    if not loinc_ok(row.get("loinc", "")):
+        errors.append(f"{where}: LOINC {row['loinc']!r} fails its check digit; look it up again")
     if errors:
         return None, errors, notes
     if names.unusual_unit(name, unit):
@@ -339,14 +345,9 @@ def validate(row: dict, n: int, records: Path, names: Names,
 
 def merge(records: Path, staged: Path, clear: list[str]) -> int:
     names = Names(records)
-    new, errors, notes = [], [], []
-    cleared = set()
-    for src in clear:
-        c = canonical_source(records, src)
-        if c:
-            cleared.add(c)
-        else:
-            errors.append(f"--clear {src}: not a document in {records}/documents")
+    new, notes = [], []
+    cleared = {canonical_source(records, src) for src in clear} - {None}
+    errors = [f"--clear {src}: not a document in {records}/documents" for src in clear if not canonical_source(records, src)]
     staged_rows = read_csv(staged) if staged.is_file() else []
     if not staged.is_file():
         errors.append(f"{staged}: no such file")
@@ -375,7 +376,7 @@ def merge(records: Path, staged: Path, clear: list[str]) -> int:
 
     by_day = defaultdict(lambda: defaultdict(set))
     for r in rows:
-        by_day[(r["name"], r["date"])][(r["value"], unit_key(r["unit"]))].add(r["source"])
+        by_day[(r["name"], r["date"])][(r["value"].casefold(), unit_key(r["unit"]))].add(r["source"])
     shared, conflicts = [], []
     for (n, d), vals in by_day.items():
         if len(vals) > 1:
@@ -402,7 +403,7 @@ def history(records: Path) -> dict[str, list[dict]]:
     quoted in a discharge letter) counts as often as the one document holding it most."""
     same = defaultdict(lambda: defaultdict(list))
     for r in read_csv(records / "markers.csv"):
-        same[(r["name"], r["date"], r["value"], unit_key(r["unit"]), r["flag"])][r["source"]].append(r)
+        same[(r["name"], r["date"], r["value"].casefold(), unit_key(r["unit"]), r["flag"])][r["source"]].append(r)
     out: dict[str, list[dict]] = defaultdict(list)
     for by_source in same.values():
         rows = max(by_source.values(), key=len)
@@ -433,8 +434,7 @@ def table(records: Path, name: str | None) -> int:
     for analyte, rows in hist.items():
         loincs = sorted({r["loinc"] for r in rows if r["loinc"]})
         many_units = len({unit_key(r["unit"]) for r in rows}) > 1
-        refs = {r["ref_range"] for r in rows}
-        many_refs = len(refs) > 1
+        many_refs = len({r["ref_range"] for r in rows}) > 1
         unit = "per result" if many_units else rows[0]["unit"]
         ref = "per result" if many_refs else rows[0]["ref_range"]
         values = "; ".join(cell(r, unit=many_units, ref=many_refs) for r in rows)
@@ -484,6 +484,11 @@ def problems(records: Path) -> tuple[list[str], list[str]]:
         unitless = sum(not r["unit"] for r in rows)
         if units and unitless:
             warnings.append(f"{analyte}: {unitless} of {len(rows)} results have no unit; check the report")
+        codes = {(unit_key(r["unit"]), r["loinc"]) for r in rows if r["loinc"] not in ("", "-")}
+        if bad := sorted(c for _, c in codes if not loinc_ok(c)):
+            errors.append(f"{analyte}: LOINC {', '.join(bad)} fails its check digit")
+        if len({u for u, _ in codes}) < len(codes):
+            warnings.append(f"{analyte}: one unit has several LOINC codes ({', '.join(sorted(c for _, c in codes))})")
         if analyte not in known and not any(r["loinc"] for r in rows):  # "-": looked up, none fits
             warnings.append(f"{analyte}: no LOINC; look one up (see references/loinc.md)")
     return errors, warnings
@@ -491,12 +496,7 @@ def problems(records: Path) -> tuple[list[str], list[str]]:
 
 def check(records: Path) -> int:
     errors, warnings = problems(records)
-    for e in errors:
-        print(f"error: {e}")
-    for w in warnings:
-        print(f"warning: {w}")
-    if not errors and not warnings:
-        print("ok")
+    print("\n".join([f"error: {e}" for e in errors] + [f"warning: {w}" for w in warnings]) or "ok")
     return 1 if errors else 0
 
 

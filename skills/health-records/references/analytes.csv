@@ -158,7 +158,7 @@ Body height,8302-2,cm,height|testmagasság|magasság|größe|körpergröße
 BMI,39156-5,kg/m2,body mass index|testtömegindex
 Systolic blood pressure,8480-6,mmHg,systolic|szisztolés vérnyomás|szisztolés|systolischer blutdruck
 Diastolic blood pressure,8462-4,mmHg,diastolic|diasztolés vérnyomás|diasztolés|diastolischer blutdruck
-Heart rate,8867-4,/min|bpm,pulse|pulzus|szívfrekvencia|puls|herzfrequenz
+Heart rate,8867-4,/min,pulse|pulzus|szívfrekvencia|puls|herzfrequenz
 SpO2,59408-5,%,oxygen saturation|pulse oximetry|oxigénszaturáció|szaturáció|sauerstoffsättigung
 Body temperature,8310-5,°C,temperature|testhőmérséklet|hőmérséklet|körpertemperatur
 FEV1,20150-9,L,fev 1|fev1 pre
