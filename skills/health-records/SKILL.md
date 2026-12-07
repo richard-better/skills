@@ -10,8 +10,7 @@ Builds and maintains a **records folder** from health PDFs in any language. Each
 of `markers.csv`, named consistently across labs and languages so each test is one trend.
 `index.md` is generated from both and is where any reader starts.
 
-`<skill>` below is this skill's folder. Both scripts run with `uv run` and print their usage
-with `--help`.
+`<skill>` below is this skill's folder; its scripts run with `uv run` and take `--help`.
 
 ```
 <records>/
@@ -47,9 +46,9 @@ folder is inside the records folder (`git mv` in a git repo), otherwise copy it.
 
 ```yaml
 ---
-date: 2025-03-14          # sample collection, visit or admission date, not the print date
+date: 2025-03-14          # sample collection, visit, admission or a log's first entry; not the print date
 type: lab                 # lab | imaging | discharge | visit | pathology | procedure | prescription | vaccination | other
-provider: 'Example Lab'   # as printed; single-quote free text, an unquoted ': ' breaks YAML
+provider: 'Example Lab'   # as printed, else as a companion document prints it; single-quote free text
 title: 'Chemistry and blood count'   # English: the document's link text in index.md
 clinician: 'Dr. Jane Doe' # optional: the physician who wrote, signed or ordered it
 language: hu              # ISO 639-1 code of the original
@@ -68,9 +67,9 @@ still pending. The body is the document as printed, so a reader can trust it as 
 - Add nothing of your own: no translations, remarks or notes on layout. Leave out page
   furniture (repeated headers, barcodes, page numbers) and of a page scanned twice, all but
   what the second copy adds.
-- Replace national ID, insurance, passport and hospital patient numbers with `[ID]`, and anything
-  that opens or changes a record (share links, PINs, passwords, e-prescription codes) with
-  `[credential]`. Keep everything else: the records folder is private.
+- Replace anything that opens or changes a record (share links, PINs, passwords, e-prescription
+  codes) with `[credential]`, and national ID, insurance and patient numbers with `[ID]` unless
+  `context.md` says the owner keeps them. Keep everything else: the records folder is private.
 - A result value with any digit you cannot read is `[illegible]` as a whole, never a guess; in
   other text, mark only the part you cannot read.
 
@@ -86,16 +85,17 @@ to `<scratch>/rows.csv` with the columns `original_name, name, specimen, loinc, 
 ref_range, flag, date, source, note`. A merge replaces all of a document's rows, so stage every
 result of a document each time. Copy everything as printed, except:
 
+- `original_name`: the label that names the result on its own, since later documents get named
+  by it. Where a table's row means something only with its section or column, include them
+  (`Bal femur - Teljes BMD`); leave it empty for a value printed with no label.
 - `name`: leave it empty and the merge names the row from the analyte table and the folder's
   aliases. Give the canonical English name a clinician would search for when the merge does not
   know the test, or when the printed label is wrong for this result: a label printed over two
   values (blood pressure `115 / 78`) is two rows with two names. Keep `X` and `X %` apart.
-- `loinc`: for a name the merge has no code for, find one with
-  [references/loinc.md](references/loinc.md).
+- `loinc`: for a name the merge has no code for, see [references/loinc.md](references/loinc.md).
 - `specimen`: `urine`, `stool`, `csf`, `saliva` or `semen` for a result not from blood, whose
   name then starts with it (`Urine protein`). Empty for blood and for no specimen at all.
-- `value` and `ref_range` with decimal dots. A range the report cannot fit in one (several bands)
-  goes in `note`.
+- `value` and `ref_range` with decimal dots; several bands go in `note`.
 - `unit`: also a unit printed only in the test name; `1` for a fraction such as `0.327`.
 - `flag`: the report's own mark, never your judgement: `H`, `L`, `HH`, `LL` for critical, `A`
   for an abnormal mark with no direction, empty when the report prints none.
