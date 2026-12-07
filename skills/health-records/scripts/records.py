@@ -174,7 +174,7 @@ class Names:
         # Codes looked up for earlier rows, for names and units the analyte table does not cover.
         for r in read_csv(records / "markers.csv"):
             key = (r["name"], unit_key(r["unit"]))
-            if r["loinc"] and key not in self.loinc:
+            if r["loinc"] and self.loinc.get(key, "-") == "-":  # a real code beats "-"
                 self.loinc[key] = r["loinc"]
         self.changed = False
 

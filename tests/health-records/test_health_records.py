@@ -380,6 +380,13 @@ def test_a_looked_up_loinc_is_reused_for_the_same_name_and_unit(records, tmp_pat
     assert got[("Apolipoprotein A2", "g/l", LETTER)] == "1874-7"
     assert got[("Apolipoprotein A2", "mg/dL", LETTER)] == ""  # another unit may be another code
     assert got[("eGFR", "mL/min/1.73m2", LETTER)] == ""  # the table leaves it empty on purpose
+    # a code found later replaces an earlier "-" (looked up, none fit)
+    for src, loinc in ((LAB, "-"), (LETTER, "6025-8")):
+        run("records.py", "merge", records, stage(tmp_path / "c.csv", [
+            {"original_name": "Nyírfa", "name": "Birch pollen IgE", "loinc": loinc, "value": "0.2", "unit": "kU/L", "source": src}]))
+    run("records.py", "merge", records, stage(tmp_path / "d.csv", [
+        {"original_name": "Nyírfa", "value": "0.3", "unit": "kU/L", "source": LAB}]))
+    assert [m["loinc"] for m in markers(records) if m["source"] == LAB] == ["6025-8"]
 
 
 def test_the_unit_picks_count_percent_or_fraction_and_scopes_learned_aliases(records, tmp_path):
