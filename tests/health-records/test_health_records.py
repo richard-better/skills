@@ -412,22 +412,22 @@ def test_one_label_for_two_results_is_not_learned(records, tmp_path):
     assert not (records / "aliases.csv").exists()
 
 
-def test_check_accepts_scaled_units_and_marked_missing_codes(records, tmp_path):
+def test_check_warns_on_mixed_or_missing_units_and_accepts_marked_missing_codes(records, tmp_path):
     run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "Hemoglobin", "value": "14.1", "unit": "g/dL"},
         {"original_name": "Hemoglobin", "value": "141", "unit": "g/L", "source": LETTER, "date": "2025-05-02"},
-        {"original_name": "Ly", "value": "0.33", "unit": "1"},
-        {"original_name": "Ly", "value": "31", "unit": "%", "source": LETTER, "date": "2025-05-02"},
-        {"original_name": "Fajsúly", "specimen": "urine", "value": "1.015"},
-        {"original_name": "Fajsúly", "specimen": "urine", "value": "1020", "unit": "g/L", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "eGFR", "value": "95", "unit": "(ml/perc)/1,73 m2"},
+        {"original_name": "eGFR", "value": "93", "unit": "mL/min/1.73m2", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Ferritin", "value": "40", "unit": "ug/l"},
+        {"original_name": "Ferritin", "value": "41", "source": LETTER, "date": "2025-05-02"},
         {"original_name": "Vörösvértest", "specimen": "urine", "value": "1", "unit": "/ltr(H)"},
         {"original_name": "Nyírfa pollen", "name": "Birch pollen IgE", "loinc": "-", "value": "<0.1", "unit": "kU/L"},
     ]))
     rbc = [m for m in markers(records) if m["name"] == "Urine RBC"][0]
     assert rbc["loinc"] == "105107-7" and rbc["unit"] == "/ltr(H)"
     out = run("records.py", "check", records).stdout
-    assert "Hemoglobin" not in out and "Lymphocytes" not in out and "no LOINC" not in out
-    assert "Urine specific gravity: results in 2 units" in out and "have no unit" not in out
+    assert "Hemoglobin: results in 2 units" in out and "Ferritin: 1 of 2 results have no unit" in out
+    assert "eGFR" not in out and "no LOINC" not in out
 
 
 def test_index_lists_one_unflagged_result_compactly(records, tmp_path):
@@ -447,18 +447,6 @@ def test_note_is_kept_and_shown(records, tmp_path):
         {"original_name": "LDH", "value": "300", "unit": "U/L", "note": "Tájékoztató adat hemolízis miatt"}]))
     assert markers(records)[0]["note"] == "Tájékoztató adat hemolízis miatt"
     assert "300 (2025-03-14, Tájékoztató adat hemolízis miatt)" in run("records.py", "table", records).stdout
-
-
-def test_hungarian_egfr_unit_matches_and_missing_units_are_their_own_warning(records, tmp_path):
-    run("records.py", "merge", records, stage(tmp_path / "a.csv", [
-        {"original_name": "eGFR", "value": "95", "unit": "(ml/perc)/1,73 m2"},
-        {"original_name": "eGFR", "value": "93", "unit": "mL/min/1.73m2", "source": LETTER, "date": "2025-05-02"},
-        {"original_name": "Ferritin", "value": "40", "unit": "ug/l"},
-        {"original_name": "Ferritin", "value": "41", "source": LETTER, "date": "2025-05-02"},
-    ]))
-    out = run("records.py", "check", records).stdout
-    assert "units" not in out.replace("have no unit", "")
-    assert "Ferritin: 1 of 2 results have no unit" in out
 
 
 def test_check_names_the_yaml_error_line(records):

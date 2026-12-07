@@ -78,8 +78,6 @@ SAME_UNIT = {
     "T/L": "10^12/L", "10^6/uL": "10^12/L", "M/uL": "10^12/L",
     "Hgmm": "mmHg", "/ltrH": "/HPF", "/ltrL": "/LPF", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "mU/L": "mIU/L", "IU/L": "U/L", "percent": "%",
 }
-# Unit pairs that differ only by a fixed factor, whatever the analyte: values in them compare.
-SCALES = [{"g/dL", "g/L"}, {"mg/dL", "mg/L"}, {"ug/dL", "ug/L"}, {"%", "1", "L/L"}]
 SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
 
@@ -447,8 +445,7 @@ def table(records: Path, name: str | None) -> int:
 
 def problems(records: Path) -> tuple[list[str], list[str]]:
     errors, warnings = [], []
-    table = Names(records)
-    known = table.known
+    known = Names(records).known
     docs = documents(records)
     marker_rows = read_csv(records / "markers.csv")
     counts = defaultdict(int)
@@ -481,15 +478,12 @@ def problems(records: Path) -> tuple[list[str], list[str]]:
         if src not in names:
             errors.append(f"markers.csv: {counts[src]} rows cite {src}, which does not exist")
     for analyte, rows in history(records).items():
-        # No unit is a unit of its own where the table allows it (urine specific gravity 1.015
-        # beside 1020 g/L); elsewhere it is a unit the report left out.
-        unitless_ok = "" in table.units.get(analyte, ())
-        units = {unit_key(r["unit"]) for r in rows if r["unit"] or unitless_ok}
-        if len(units) > 1 and not any(units <= scale for scale in SCALES):
-            shown = sorted({r["unit"] or "no unit" for r in rows if r["unit"] or unitless_ok})
+        units = {unit_key(r["unit"]) for r in rows if r["unit"]}
+        if len(units) > 1:
+            shown = sorted({r["unit"] for r in rows if r["unit"]})
             warnings.append(f"{analyte}: results in {len(units)} units ({', '.join(shown)}); compare with care")
         unitless = sum(not r["unit"] for r in rows)
-        if units and unitless and not unitless_ok:
+        if units and unitless:
             warnings.append(f"{analyte}: {unitless} of {len(rows)} results have no unit; check the report")
         if analyte not in known and not any(r["loinc"] for r in rows):  # "-": looked up, none fits
             warnings.append(f"{analyte}: no LOINC; look one up (see references/loinc.md)")
