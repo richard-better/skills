@@ -403,9 +403,10 @@ def test_one_label_for_two_results_is_not_learned(records, tmp_path):
     p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "Bal karon", "name": "Systolic blood pressure", "value": "115", "unit": "Hgmm"},
         {"original_name": "Bal karon", "name": "Diastolic blood pressure", "value": "78", "unit": "Hgmm"},
+        {"original_name": "", "name": "Body weight", "value": "81", "unit": "kg"},  # printed with no label
     ]))
     assert {(m["name"], m["loinc"]) for m in markers(records)} == {
-        ("Systolic blood pressure", "8480-6"), ("Diastolic blood pressure", "8462-4")}
+        ("Systolic blood pressure", "8480-6"), ("Diastolic blood pressure", "8462-4"), ("Body weight", "29463-7")}
     assert "not learned" in p.stdout and "unusual" not in p.stdout and "alias" not in p.stdout
     assert not (records / "aliases.csv").exists()
     # a label learned from one result is dropped once a file shows it names two
@@ -496,6 +497,10 @@ def test_index_table_and_check(records, tmp_path):
     assert "| Ferritin | 18 L | ug/l | 20-250 | 2025-03-14 | 31 (2024-01-01); 40 (2023-01-01) | 3 | 1 |" in index
     assert "(panels/2025-06-01-health-differential.md)" in index
     assert f"]({LETTER})" in index
+    doc(records, LAB.replace(".md", "-2.md"))  # a second document of the same date and provider
+    run("records.py", "index", records)
+    index = (records / "index.md").read_text()
+    assert index.index(f"]({LAB})") < index.index(f"]({LAB.replace('.md', '-2.md')})")
 
     table = run("records.py", "table", records, "--name", "ferr").stdout
     assert "40 (2023-01-01); 31 (2024-01-01); 18 L (2025-03-14)" in table

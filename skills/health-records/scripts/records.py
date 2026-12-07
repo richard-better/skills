@@ -278,7 +278,7 @@ def validate(row: dict, n: int, records: Path, names: Names,
              shared: set = frozenset()) -> tuple[dict | None, list[str], list[str]]:
     errors, notes = [], []
     where = f"row {n} ({row.get('original_name') or '?'})"
-    for col in ("original_name", "value", "date", "source"):
+    for col in ("value", "date", "source") + (() if row.get("name") else ("original_name",)):
         if not row.get(col):
             errors.append(f"{where}: missing {col}")
     if errors:
@@ -306,7 +306,7 @@ def validate(row: dict, n: int, records: Path, names: Names,
         errors.append(f"{where}: name {name!r} does not fit specimen {specimen}; "
                       + (f"start it with {prefix!r}" if prefix else "set the row's specimen"))
         return None, errors, notes
-    known = names.resolve(row["original_name"], unit, specimen)
+    known = names.resolve(row["original_name"], unit, specimen) if row.get("original_name") else name
     if not name:
         if not known:
             errors.append(f"{where}: unknown {specimen} analyte; give it a canonical `name` (see analytes.csv)")
@@ -502,7 +502,7 @@ def check(records: Path) -> int:
 
 def index(records: Path) -> int:
     docs = [(p, fm) for p, fm, _ in documents(records) if fm]
-    docs.sort(key=lambda d: (str(d[1].get("date", "")), d[0].name))
+    docs.sort(key=lambda d: (str(d[1].get("date", "")), d[0].stem))
     hist = history(records)
     per_doc = defaultdict(lambda: [0, 0])
     for r in read_csv(records / "markers.csv"):
