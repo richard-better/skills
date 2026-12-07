@@ -9,12 +9,12 @@ uv run <skill>/scripts/extract.py <pdf> --out <scratch>/extract --records <recor
 Each PDF gets a work folder with `page-NNN.txt` (the text layer), page images where needed, and
 `meta.json`. Each page's verdict says how to read it:
 
-- `text`: read the `.txt`. When a table's columns come out scrambled, rerun that PDF with
-  `--images all` and read the page image too. Set `extraction: text`.
-- `scan`: read the `.png` with your own vision. Set `extraction: vision`.
+- `text`: read the `.txt`. When a table's columns come out scrambled, or the page has a chart or
+  diagram (the text layer holds none), rerun with `--images all` and read the image too.
+- `scan`: read the `.png` with your own vision.
 - `text+image`: read both; the image may carry content the text layer lacks.
 
 Where the page image and the text layer disagree on letters, trust the text layer: a rendered page
 can drop accented letters such as ő and ű ("Kórel zmény" for "Kórelőzmény").
 
-Set `extraction: mixed` when a document's pages were read in more than one way.
+Set `extraction` to `text` or `vision` by how you read the pages, `mixed` for both.
