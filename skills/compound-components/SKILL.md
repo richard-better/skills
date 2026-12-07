@@ -159,6 +159,10 @@ If the Root carries a typed value its items must match (a `RadioGroup<'light' | 
 items take `value`), read [references/typed-factory.md](references/typed-factory.md): JSX children
 do not inherit the parent's type parameter.
 
+If a part renders an interactive element consumers may want to swap (a `Trigger` that should be
+their router `Link` or their `Button`), read [references/as-child.md](references/as-child.md) and
+give it an `asChild` prop.
+
 ## 3. Check
 
 Done when every part passes all of these:
