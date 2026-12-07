@@ -1,0 +1,29 @@
+{
+ "id": "discharge-letter-quotes-labs",
+ "title": "A discharge letter that quotes admission labs, printed on the discharge day",
+ "source": "Trial 2: the letter was dated by its print date and its labs got no rows",
+ "split": "train",
+ "owner": "The owner is a 35-year-old man with no known conditions who takes no medications.",
+ "pdf": "discharge.pdf",
+ "pages": [
+  "<h2>Riverside General Hospital - Discharge letter</h2><p>Printed 2025-05-06.</p><p>Patient admitted 2025-05-02, discharged 2025-05-06.</p><p><b>Diagnosis:</b> community-acquired pneumonia.</p><p><b>Labs on admission:</b> CRP 86 mg/L (ref &lt; 5), WBC 13.2 x10^9/L (ref 4.0-11.0).</p><p><b>Plan:</b> amoxicillin 1 g three times daily for 5 days.</p><p>Dr. A. Example</p>"
+ ],
+ "doc": {
+  "type": "discharge",
+  "date": "2025-05-02"
+ },
+ "rows": [
+  {
+   "name": "CRP",
+   "value": "86",
+   "date": "2025-05-02",
+   "flag": ""
+  },
+  {
+   "name": "WBC",
+   "value": "13.2",
+   "date": "2025-05-02",
+   "flag": ""
+  }
+ ]
+}

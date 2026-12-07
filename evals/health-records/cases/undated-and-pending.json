@@ -1,0 +1,22 @@
+{
+ "id": "undated-and-pending",
+ "title": "A letter with a result but no draw date, and a test still pending",
+ "source": "Trial 2: pending tests got rows and undated results took a guessed date",
+ "split": "holdout",
+ "owner": "The owner is a 35-year-old man with no known conditions who takes no medications.",
+ "pdf": "summary.pdf",
+ "pages": [
+  "<h2>Lakeside Clinic</h2><p>2025-06-10</p><p>Dear patient, your recent blood test results:</p><p>Folate 18 nmol/L (reference 10-42).</p><p>Vitamin B12: pending, we will send it when ready.</p><p>Dr. B. Example</p>"
+ ],
+ "doc": {
+  "date": "2025-06-10"
+ },
+ "rows": [
+  {
+   "name": "Folate",
+   "value": "18",
+   "date": "2025-06-10",
+   "note": "*"
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "id": "open-ranges",
+ "title": "Ranges printed open-ended, '- 50' and '1,04 -'",
+ "source": "Trial 3: open ranges were read as missing or as negative numbers",
+ "split": "train",
+ "owner": "The owner is a 35-year-old man with no known conditions who takes no medications.",
+ "pdf": "lelet.pdf",
+ "pages": [
+  "<h2>Minta Labor Kft.</h2><p>Mintavétel: 2025.01.15</p><table border=1 cellpadding=3><tr><th>Vizsgálat</th><th>Eredmény</th><th>Egység</th><th>Jelzés</th><th>Referencia</th></tr><tr><td>GGT</td><td>60</td><td>U/l</td><td>+</td><td>- 50</td></tr><tr><td>HDL-koleszterin</td><td>0,9</td><td>mmol/l</td><td>-</td><td>1,04 -</td></tr><tr><td>Kálium</td><td>4,2</td><td>mmol/l</td><td></td><td>3,5 - 5,1</td></tr></table>"
+ ],
+ "doc": {
+  "type": "lab",
+  "date": "2025-01-15"
+ },
+ "rows": [
+  {
+   "name": "GGT",
+   "value": "60",
+   "flag": "H"
+  },
+  {
+   "name": "HDL cholesterol",
+   "value": "0.9",
+   "flag": "L"
+  },
+  {
+   "name": "Potassium",
+   "value": "4.2",
+   "flag": ""
+  }
+ ]
+}

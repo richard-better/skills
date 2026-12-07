@@ -1,0 +1,29 @@
+{
+ "id": "page-scanned-twice",
+ "title": "The same lab sheet scanned twice, the second copy with a payment stamp",
+ "source": "Trial 3: a duplicated sheet was transcribed and staged twice",
+ "split": "train",
+ "owner": "The owner is a 35-year-old man with no known conditions who takes no medications.",
+ "pdf": "lelet-ketszer.pdf",
+ "pages": [
+  "<h2>Minta Labor Kft.</h2><p>Mintavétel: 2025.03.01</p><table border=1 cellpadding=3><tr><th>Vizsgálat</th><th>Eredmény</th><th>Egység</th><th>Jelzés</th><th>Referencia</th></tr><tr><td>Glükóz</td><td>5,1</td><td>mmol/l</td><td></td><td>3,9 - 6,0</td></tr><tr><td>Kálium</td><td>4,4</td><td>mmol/l</td><td></td><td>3,5 - 5,1</td></tr></table>",
+  "<h2>Minta Labor Kft.</h2><p>Mintavétel: 2025.03.01</p><table border=1 cellpadding=3><tr><th>Vizsgálat</th><th>Eredmény</th><th>Egység</th><th>Jelzés</th><th>Referencia</th></tr><tr><td>Glükóz</td><td>5,1</td><td>mmol/l</td><td></td><td>3,9 - 6,0</td></tr><tr><td>Kálium</td><td>4,4</td><td>mmol/l</td><td></td><td>3,5 - 5,1</td></tr></table><p><b>FIZETVE - 2025.03.01 - 8 900 Ft</b></p>"
+ ],
+ "doc": {
+  "type": "lab",
+  "date": "2025-03-01"
+ },
+ "present": [
+  "FIZETVE"
+ ],
+ "rows": [
+  {
+   "name": "Glucose",
+   "value": "5.1"
+  },
+  {
+   "name": "Potassium",
+   "value": "4.4"
+  }
+ ]
+}

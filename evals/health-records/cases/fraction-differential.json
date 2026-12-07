@@ -1,0 +1,39 @@
+{
+ "id": "fraction-differential",
+ "title": "A differential printed as fractions with no unit, beside absolute counts",
+ "source": "Trial 1: SYNLAB printed Ly 0,327 and the fraction was filed as a count",
+ "split": "train",
+ "owner": "The owner is a 35-year-old man with no known conditions who takes no medications.",
+ "pdf": "verkep.pdf",
+ "pages": [
+  "<h2>Minta Labor Kft. - Laboratóriumi lelet</h2><p>Mintavétel: 2025.03.14 07:40</p><table border=1 cellpadding=3><tr><th>Vizsgálat</th><th>Eredmény</th><th>Egység</th><th>Jelzés</th><th>Referencia</th></tr><tr><td>Fehérvérsejtszám</td><td>6,1</td><td>G/l</td><td></td><td>4,0 - 10,0</td></tr><tr><td>Ly</td><td>0,327</td><td></td><td></td><td>0,200 - 0,400</td></tr><tr><td>Ly#</td><td>2,0</td><td>G/l</td><td></td><td>1,0 - 4,0</td></tr><tr><td>Neu</td><td>0,580</td><td></td><td></td><td>0,400 - 0,700</td></tr><tr><td>Neu#</td><td>3,5</td><td>G/l</td><td></td><td>2,0 - 7,0</td></tr></table>"
+ ],
+ "doc": {
+  "type": "lab",
+  "date": "2025-03-14"
+ },
+ "rows": [
+  {
+   "name": "WBC",
+   "value": "6.1"
+  },
+  {
+   "name": "Lymphocytes %",
+   "value": "0.327",
+   "unit": "1"
+  },
+  {
+   "name": "Lymphocytes",
+   "value": "2.0"
+  },
+  {
+   "name": "Neutrophils %",
+   "value": "0.58",
+   "unit": "1"
+  },
+  {
+   "name": "Neutrophils",
+   "value": "3.5"
+  }
+ ]
+}

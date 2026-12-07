@@ -1,0 +1,33 @@
+{
+ "id": "vitals-in-a-visit-note",
+ "title": "Blood pressure printed as one label over two values, with pulse and weight",
+ "source": "Trial 3: 'Bal karon: 115 / 78 Hgmm' became one row and was learned as an alias",
+ "split": "train",
+ "owner": "The owner is a 35-year-old man with no known conditions who takes no medications.",
+ "pdf": "ambulans.pdf",
+ "pages": [
+  "<h2>Példa Rendelőintézet - Belgyógyászati ambuláns lap</h2><p>Dátum: 2025.04.10</p><p>Status: RR: 128/84 Hgmm, pulzus: 72/perc, testsúly: 81 kg.</p><p>Panasz: fáradékonyság.</p><p>Javaslat: laborvizsgálat 3 hónap múlva.</p><p>Dr. Minta Ödön</p>"
+ ],
+ "doc": {
+  "type": "visit",
+  "date": "2025-04-10"
+ },
+ "rows": [
+  {
+   "name": "Systolic blood pressure",
+   "value": "128"
+  },
+  {
+   "name": "Diastolic blood pressure",
+   "value": "84"
+  },
+  {
+   "name": "Heart rate",
+   "value": "72"
+  },
+  {
+   "name": "Body weight",
+   "value": "81"
+  }
+ ]
+}

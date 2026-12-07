@@ -1,0 +1,40 @@
+{
+ "id": "spirometry-pre-and-post",
+ "title": "Spirometry with predicted, baseline, percent predicted and post-bronchodilator columns",
+ "source": "Trial 3: the Vinmec spirometry got no rows",
+ "split": "holdout",
+ "owner": "The owner is a 35-year-old man with no known conditions who takes no medications.",
+ "pdf": "spirometry.pdf",
+ "pages": [
+  "<h2>Harbor Pulmonary Function Lab - Spirometry</h2><p>Test date: 2025-07-01</p><table border=1 cellpadding=3><tr><th>Parameter</th><th>Predicted</th><th>Pre</th><th>% Pred</th><th>Post</th></tr><tr><td>FEV1 (L)</td><td>4.20</td><td>3.90</td><td>93</td><td>4.15</td></tr><tr><td>FVC (L)</td><td>5.10</td><td>5.00</td><td>98</td><td>5.05</td></tr></table><p>Interpretation: normal spirometry, no significant bronchodilator response.</p>"
+ ],
+ "doc": {
+  "date": "2025-07-01"
+ },
+ "rows": [
+  {
+   "name": "FEV1",
+   "value": "3.90"
+  },
+  {
+   "name": "FEV1 % predicted",
+   "value": "93"
+  },
+  {
+   "name": "FEV1 post-bronchodilator",
+   "value": "4.15"
+  },
+  {
+   "name": "FVC",
+   "value": "5.00"
+  },
+  {
+   "name": "FVC % predicted",
+   "value": "98"
+  },
+  {
+   "name": "FVC post-bronchodilator",
+   "value": "5.05"
+  }
+ ]
+}

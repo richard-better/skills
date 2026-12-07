@@ -1,0 +1,32 @@
+{
+ "id": "undirected-star-flags",
+ "title": "A report that marks abnormal values only with *",
+ "source": "Trial 3: * marks were mapped to H or L by the agent's own reading of the range",
+ "split": "holdout",
+ "owner": "The owner is a 35-year-old man with no known conditions who takes no medications.",
+ "pdf": "results.pdf",
+ "pages": [
+  "<h2>Lakeside Clinic Laboratory</h2><p>Collected: 2025-02-20</p><table border=1 cellpadding=3><tr><th>Test</th><th>Result</th><th>Unit</th><th>Reference</th></tr><tr><td>Ferritin</td><td>12 *</td><td>µg/L</td><td>20 - 250</td></tr><tr><td>Vitamin B12</td><td>450</td><td>pmol/L</td><td>145 - 569</td></tr><tr><td>Glucose</td><td>6.4 *</td><td>mmol/L</td><td>3.9 - 6.0</td></tr></table><p>* outside the reference range</p>"
+ ],
+ "doc": {
+  "type": "lab",
+  "date": "2025-02-20"
+ },
+ "rows": [
+  {
+   "name": "Ferritin",
+   "value": "12",
+   "flag": "A"
+  },
+  {
+   "name": "Vitamin B12",
+   "value": "450",
+   "flag": ""
+  },
+  {
+   "name": "Glucose",
+   "value": "6.4",
+   "flag": "A"
+  }
+ ]
+}
