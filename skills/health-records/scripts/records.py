@@ -76,7 +76,7 @@ def specimen_of(name: str) -> str:
 SAME_UNIT = {
     "G/L": "10^9/L", "10^3/uL": "10^9/L", "10^3/mm3": "10^9/L", "K/uL": "10^9/L",
     "T/L": "10^12/L", "10^6/uL": "10^12/L", "M/uL": "10^12/L",
-    "Hgmm": "mmHg", "/ltrH": "/HPF", "/ltrL": "/LPF", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "IU/L": "U/L",
+    "Hgmm": "mmHg", "/ltrH": "/HPF", "/ltrL": "/LPF", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "mU/L": "mIU/L", "IU/L": "U/L", "percent": "%",
 }
 # Unit pairs that differ only by a fixed factor, whatever the analyte: values in them compare.
 SCALES = [{"g/dL", "g/L"}, {"mg/dL", "mg/L"}, {"ug/dL", "ug/L"}, {"%", "1", "L/L"}]
@@ -87,7 +87,7 @@ def unit_key(u: str) -> str:
     """Match key for units. Case matters (G/L is 10^9/L, g/L is grams), except for the litre."""
     u = u.strip().replace(" ", "").replace("(", "").replace(")", "")
     u = u.replace("μ", "u").replace("µ", "u").replace(",", ".")
-    u = u.replace("perc", "min").replace("óra", "h").replace("mcg", "ug").replace("Giga", "G").replace("Tera", "T")
+    u = re.sub(r"perc(?![^\W\d_])", "min", u).replace("óra", "h").replace("mcg", "ug").replace("Giga", "G").replace("Tera", "T")
     u = re.sub(r"^[x×*]", "", u.translate(SUPERSCRIPT)).replace("10*", "10^").replace("E9/", "10^9/")
     u = re.sub(r"^10(\d+)/", r"10^\1/", u)  # 10⁹/L arrives as 109/L
     # A lone l or L (with an SI prefix) is the litre; [^\W\d_] is any letter, accented ones included.

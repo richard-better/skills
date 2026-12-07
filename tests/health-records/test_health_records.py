@@ -140,6 +140,9 @@ def test_merge_names_codes_and_flags(records, tmp_path):
         {"original_name": "Vörösvérsejtszám (A3)", "value": "4.3", "unit": "Tera/L", "ref_range": "4.5-5.9", "flag": "L"},
         {"original_name": "MCV", "value": "78.1", "unit": "fl", "ref_range": "80.0-95.0"},
         {"original_name": "Glucose", "value": "110", "unit": "mg/dL", "ref_range": "70-99", "date": "2024-01-02"},
+        {"original_name": "TSH", "value": "2.1", "unit": "mU/L"},
+        {"original_name": "Hematokrit", "value": "41", "unit": "percent"},
+        {"original_name": "Non-HDL", "value": "3.1", "unit": "mmol/l"},
     ])
     p = run("records.py", "merge", records, rows)
     got = {(m["name"], m["date"]): m for m in markers(records)}
@@ -152,7 +155,8 @@ def test_merge_names_codes_and_flags(records, tmp_path):
     assert got[("Glucose", "2025-03-14")]["flag"] == "H" and got[("RBC", "2025-03-14")]["flag"] == "L"
     assert got[("MCV", "2025-03-14")]["flag"] == "" and got[("Glucose", "2024-01-02")]["flag"] == ""
     assert "report flag none but value/range say L" in p.stdout
-    assert [m["name"] for m in markers(records)] == ["Glucose", "Glucose", "MCV", "RBC", "WBC"]
+    assert [m["name"] for m in markers(records)] == ["Glucose", "Glucose", "Hematocrit", "MCV", "Non-HDL cholesterol", "RBC", "TSH", "WBC"]
+    assert got[("Non-HDL cholesterol", "2025-03-14")]["loinc"] == "70204-3"
     assert "unusual" not in p.stdout
 
 
