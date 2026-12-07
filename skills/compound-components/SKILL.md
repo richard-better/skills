@@ -40,6 +40,16 @@ that and stop here.
 Each part has one job, and the **Root** holds the shared state. Parts reach that state
 implicitly, the way `<option>` knows the `<select>`'s value without being told.
 
+Start from the repo's **primitives**. When it already depends on Radix, Base UI, React Aria or a
+similar headless library, wrap that library's parts: they bring focus management, keyboard
+navigation and ARIA that a hand-rolled version gets subtly wrong. Your parts then add styling,
+`data-slot` and the design system's defaults on top. Hand-roll only when no such library is
+present; for a widget with a keyboard model (`RadioGroup`, `Tabs`, `Menu`, `Listbox`), implement
+its [WAI-ARIA APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/) in full, roving `tabIndex`
+and arrow keys included.
+
+The template below is hand-rolled to show every rule; the rules hold for wrapped primitives too.
+
 ```tsx
 import * as React from 'react'
 
@@ -159,5 +169,6 @@ Done when every part passes all of these:
 - It carries `data-slot`, and `data-state` when it has a visual state.
 - The Root works both with and without its controlled prop.
 - It works when wrapped in an extra `<div>` inside the Root.
-- Its ARIA attributes and keyboard behavior come from the part, not the call site.
+- Its ARIA attributes and keyboard behavior come from the part, not the call site, and come
+  from the repo's headless library when it has one.
 - A typed value, if any, is checked at every item: a wrong literal on one item is a type error.
