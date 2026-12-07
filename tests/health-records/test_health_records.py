@@ -207,21 +207,27 @@ def test_merge_keeps_every_document_row_and_trends_count_repeats_once(records, t
         {"original_name": "WBC", "value": "13.2", "unit": "G/l", "date": "2025-05-02"},
         {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-03"},
         {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-03"},
+        {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-04"},
     ]))
     p = run("records.py", "merge", records, stage(tmp_path / "b.csv", [
         {"original_name": "CRP", "value": "86", "unit": "mg/l", "date": "2025-05-02", "source": LETTER},
         {"original_name": "WBC", "value": "13.8", "unit": "x10^9/L", "date": "2025-05-02", "source": LETTER},
+        {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-03", "source": LETTER},
+        {"original_name": "CRP", "value": "40", "unit": "mg/L", "date": "2025-05-04", "flag": "H", "source": LETTER},
     ]))
     assert "more than one document" in p.stdout and "different values" in p.stdout
-    assert len(markers(records)) == 6
+    assert len(markers(records)) == 9
     table = run("records.py", "table", records, "--name", "crp").stdout
-    assert table.count("86") == 1 and table.count("40") == 2  # two draws in one report both stay
+    # two draws in one report both stay, and a copy that differs in its flag is not a repeat
+    assert table.count("86") == 1 and table.count("40 (2025-05-03)") == 2 and "40 H (2025-05-04)" in table
+    run("records.py", "index", records)
+    assert "| 4 (1 flagged) |" in (records / "index.md").read_text()  # the letter's own rows
 
     # correcting the lab report must not lose the letter's copy of the value
     run("records.py", "merge", records, stage(tmp_path / "c.csv", [
         {"original_name": "CRP", "value": "88", "unit": "mg/L", "date": "2025-05-02"},
     ]))
-    assert {(m["value"], m["source"]) for m in markers(records) if m["name"] == "CRP"} == {
+    assert {(m["value"], m["source"]) for m in markers(records) if m["date"] == "2025-05-02" and m["name"] == "CRP"} == {
         ("88", LAB), ("86", LETTER)}
 
 

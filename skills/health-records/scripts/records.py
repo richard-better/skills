@@ -399,18 +399,16 @@ def merge(records: Path, staged: Path, clear: list[str]) -> int:
 
 
 def history(records: Path) -> dict[str, list[dict]]:
-    """Each analyte's results, oldest first. A result several documents report (a lab value
-    quoted in a discharge letter) counts once, from the first source."""
+    """Each analyte's results, oldest first. A result several documents report alike (a lab value
+    quoted in a discharge letter) counts as often as the one document holding it most."""
+    same = defaultdict(lambda: defaultdict(list))
+    for r in read_csv(records / "markers.csv"):
+        same[(r["name"], r["date"], r["value"], unit_key(r["unit"]), r["flag"])][r["source"]].append(r)
     out: dict[str, list[dict]] = defaultdict(list)
-    seen = set()
-    for r in sorted(read_csv(records / "markers.csv"), key=lambda r: (r["date"], r["source"])):
-        key = (r["name"], r["date"], r["value"], unit_key(r["unit"]), r["source"])
-        repeat = (r["name"], r["date"], r["value"], unit_key(r["unit"]))
-        if repeat in seen and key not in seen:
-            continue
-        seen.update({key, repeat})
-        out[r["name"]].append(r)
-    return dict(sorted(out.items(), key=lambda kv: kv[0].casefold()))
+    for by_source in same.values():
+        rows = max(by_source.values(), key=len)
+        out[rows[0]["name"]] += rows
+    return {k: sorted(v, key=lambda r: r["date"]) for k, v in sorted(out.items(), key=lambda kv: kv[0].casefold())}
 
 
 def cell(r: dict, with_date=True, unit=False, ref=False) -> str:
@@ -512,10 +510,9 @@ def index(records: Path) -> int:
     docs.sort(key=lambda d: (str(d[1].get("date", "")), d[0].name))
     hist = history(records)
     per_doc = defaultdict(lambda: [0, 0])
-    for rows in hist.values():
-        for r in rows:
-            per_doc[r["source"]][0] += 1
-            per_doc[r["source"]][1] += bool(r["flag"])
+    for r in read_csv(records / "markers.csv"):
+        per_doc[r["source"]][0] += 1
+        per_doc[r["source"]][1] += bool(r["flag"])
     errors, warnings = problems(records)
 
     out = ["# Health records index", "",
