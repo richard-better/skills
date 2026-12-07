@@ -1,6 +1,6 @@
 """Tests for the health-records skill's scripts, run the way an agent runs them: `uv run <script>`.
 
-Run: uv run --with pytest --with pymupdf==1.26.5 pytest tests/health-records
+Run: uv run --with pytest --with pymupdf==1.26.5 --with pyyaml==6.0.3 pytest tests/health-records
 All data is synthetic.
 """
 
@@ -259,17 +259,6 @@ def test_equivalent_source_paths_replace_and_outside_paths_fail(records, tmp_pat
     assert p.returncode == 1 and "not a document" in p.stdout
 
 
-def test_unit_picks_percent_or_absolute(records, tmp_path):
-    p = run("records.py", "merge", records, stage(tmp_path / "a.csv", [
-        {"original_name": "Neutrophils", "value": "60", "unit": "%"},
-        {"original_name": "Neutrophyl %", "value": "3.8", "unit": "G/l"},
-        {"original_name": "Ferritin", "value": "18", "unit": "mmol/L"},
-    ]))
-    names = {(m["name"], m["loinc"]) for m in markers(records)}
-    assert ("Neutrophils %", "770-8") in names and ("Neutrophils", "751-8") in names
-    assert "unusual for Ferritin" in p.stdout
-
-
 def test_name_override_corrects_local_alias(records, tmp_path):
     run("records.py", "merge", records, stage(tmp_path / "a.csv", [
         {"original_name": "Gyulladás", "name": "CRP", "value": "2", "unit": "mg/L"}]))
@@ -395,10 +384,13 @@ def test_the_unit_picks_count_percent_or_fraction_and_scopes_learned_aliases(rec
         {"original_name": "Lymfocita abszolút értéke", "value": "1.4", "unit": "G/l", "source": LETTER, "date": "2025-05-02"},
         {"original_name": "MXD", "name": "Mixed cells %", "value": "0.072", "unit": "1"},
         {"original_name": "Neut", "name": "Neutrophils fraction", "value": "0.601"},
+        {"original_name": "Neutrofil %", "value": "3.8", "unit": "G/l", "source": LETTER, "date": "2025-05-02"},
+        {"original_name": "Ferritin", "value": "18", "unit": "mmol/L"},
     ]))
     assert {(m["name"], m["unit"]) for m in markers(records)} == {
         ("Lymphocytes %", "1"), ("Lymphocytes %", "%"), ("Lymphocytes", "G/l"),
-        ("Mixed cells %", "1"), ("Neutrophils fraction", "")}
+        ("Mixed cells %", "1"), ("Neutrophils fraction", ""), ("Neutrophils", "G/l"), ("Ferritin", "mmol/L")}
+    assert "unusual for Ferritin" in p.stdout
     # a name the table knows stays a one-row override; only the unknown MXD is learned, at its unit
     assert "the analyte table says Neutrophils" in p.stdout
     assert (records / "aliases.csv").read_text().splitlines()[1:] == ["MXD,1,Mixed cells %"]
@@ -469,6 +461,19 @@ def test_check_names_the_yaml_error_line(records):
     p = run("records.py", "check", records, check=False)
     assert p.returncode == 1
     assert f"{LAB}: frontmatter is not valid YAML at line 10" in p.stdout
+
+
+def test_the_analyte_table_has_no_dead_or_clashing_entries():
+    import sys
+    sys.path.insert(0, str(SCRIPTS))
+    from records import ANALYTES, name_key, specimen_of, unit_key
+    claims = {}
+    for r in csv.DictReader(ANALYTES.open(encoding="utf-8")):
+        keys = [name_key(r["name"])] + [name_key(a) for a in r["aliases"].split("|") if a]
+        units = [unit_key(u) for u in r["units"].split("|")]
+        assert len(keys) == len(set(keys)) and len(units) == len(set(units)), r["name"]
+        for k in keys:
+            assert claims.setdefault((specimen_of(r["name"]), k), r["name"]) == r["name"], k
 
 
 # ---------------------------------------------------------------- index, table, check
