@@ -410,6 +410,14 @@ def test_one_label_for_two_results_is_not_learned(records, tmp_path):
         ("Systolic blood pressure", "8480-6"), ("Diastolic blood pressure", "8462-4")}
     assert "not learned" in p.stdout and "unusual" not in p.stdout and "alias" not in p.stdout
     assert not (records / "aliases.csv").exists()
+    # a label learned from one result is dropped once a file shows it names two
+    run("records.py", "merge", records, stage(tmp_path / "b.csv", [
+        {"original_name": "Jobb karon", "name": "Systolic blood pressure", "value": "118", "unit": "Hgmm", "source": LETTER}]))
+    p = run("records.py", "merge", records, stage(tmp_path / "c.csv", [
+        {"original_name": "Jobb karon", "name": n, "value": v, "unit": "Hgmm", "source": LETTER}
+        for n, v in (("Systolic blood pressure", "118"), ("Diastolic blood pressure", "80"))]))
+    assert "its alias is dropped" in p.stdout
+    assert (records / "aliases.csv").read_text().splitlines() == ["original_name,unit,name"]
 
 
 def test_check_warns_on_mixed_or_missing_units_and_accepts_marked_missing_codes(records, tmp_path):

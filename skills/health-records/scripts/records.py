@@ -316,7 +316,10 @@ def validate(row: dict, n: int, records: Path, names: Names,
             errors.append(f"{where}: unknown {specimen} analyte; give it a canonical `name` (see analytes.csv)")
         name = known or ""
     elif label_key(row) in shared:
-        notes.append(f"{where}: {row['original_name']!r} at unit {unit!r} names several results here; not learned")
+        dropped = names.local.pop(label_key(row), None)
+        names.changed |= bool(dropped)
+        notes.append(f"{where}: {row['original_name']!r} at unit {unit!r} names several results here; "
+                     + ("its alias is dropped" if dropped else "not learned"))
     elif not known:
         names.learn(row["original_name"], unit, name)
         notes.append(f"alias added: {row['original_name']!r} at unit {unit!r} -> {name}")
